@@ -1,0 +1,259 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
+import type { StringKey } from '../../i18n/strings';
+import { useData, submitReport, type SubmitResult } from '../../lib/data';
+import { useRoute } from '../../lib/route';
+import { preparePhoto } from '../../lib/image';
+import { CATEGORIES, CATEGORY_COLORS, inArea, type Category, type Report } from '../../lib/types';
+import { Card, SectionTitle, Segmented } from '../../components/ui';
+import { MapView } from './MapView';
+
+const catKey = (c: Category) => `cat_${c}` as StringKey;
+
+export default function ReportPage() {
+  const { t, lang, num, date } = useI18n();
+  const data = useData();
+  const { params } = useRoute();
+  const [mode, setMode] = useState<'pins' | 'heat'>('pins');
+  const [filter, setFilter] = useState<Category | 'all'>('all');
+  const [selected, setSelected] = useState<string | null>(null);
+
+  // form
+  const presetCat = params.get('cat');
+  const [category, setCategory] = useState<Category>((CATEGORIES as readonly string[]).includes(presetCat ?? '') ? (presetCat as Category) : 'litter');
+  const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
+  const [locMsg, setLocMsg] = useState<StringKey>('tapMap');
+  const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<SubmitResult | 'noLocation' | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const focus = useMemo(() => {
+    const at = params.get('at')?.split(',').map(Number);
+    return at && at.length === 2 && at.every(Number.isFinite) ? { lat: at[0]!, lng: at[1]!, zoom: 13 } : null;
+  }, [params]);
+
+  useEffect(() => {
+    if (presetCat && (CATEGORIES as readonly string[]).includes(presetCat)) setCategory(presetCat as Category);
+  }, [presetCat]);
+
+  const all: Report[] = useMemo(() => [...data.reports, ...data.mine], [data.reports, data.mine]);
+  const shown = useMemo(() => all.filter((r) => filter === 'all' || r.category === filter), [all, filter]);
+  const sel = selected ? all.find((r) => r.id === selected) : null;
+
+  const pick = (lat: number, lng: number) => {
+    setSelected(null);
+    if (!inArea(lat, lng)) {
+      setLocMsg('outsideArea');
+      return;
+    }
+    setPicked({ lat: +lat.toFixed(5), lng: +lng.toFixed(5) });
+    setLocMsg('locationSet');
+    setResult(null);
+  };
+
+  const locate = () => {
+    if (!navigator.geolocation) return setLocMsg('locationFail');
+    setLocMsg('locating');
+    navigator.geolocation.getCurrentPosition(
+      (p) => pick(p.coords.latitude, p.coords.longitude),
+      () => setLocMsg('locationFail'),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
+    );
+  };
+
+  const onPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await preparePhoto(file));
+    } catch {
+      setPhoto(null);
+    }
+  };
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!picked) {
+      setResult('noLocation');
+      return;
+    }
+    setSending(true);
+    const r = await submitReport({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      lat: picked.lat,
+      lng: picked.lng,
+      category,
+      description: description.trim().slice(0, 500),
+      photo,
+    });
+    setSending(false);
+    setResult(r);
+    setPicked(null);
+    setDescription('');
+    setPhoto(null);
+    setLocMsg('tapMap');
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const resultMsg: Record<NonNullable<typeof result>, { key: StringKey; tone: string; Icon: typeof Info }> = {
+    sent: { key: 'sent', tone: 'text-good bg-good/10', Icon: CheckCircle2 },
+    queued: { key: 'queued', tone: 'text-ink bg-accent/15', Icon: Clock },
+    local: { key: 'savedLocal', tone: 'text-ink bg-accent/15', Icon: Clock },
+    noLocation: { key: 'noLocation', tone: 'text-bad bg-bad/10', Icon: MapPin },
+  };
+
+  return (
+    <div>
+      <SectionTitle icon={<Megaphone className="size-5" />} title={t('reportsTitle')} intro={t('reportsIntro')} />
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        {/* ---------- map ---------- */}
+        <Card className="overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+            <Segmented
+              label={t('showMap')}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'pins', label: t('pins'), icon: <MapPin className="size-4" /> },
+                { value: 'heat', label: t('heatmap'), icon: <Flame className="size-4" /> },
+              ]}
+            />
+            <select value={filter} onChange={(e) => setFilter(e.target.value as Category | 'all')} aria-label={t('category')} className="input order-last w-full py-2 text-sm sm:order-none sm:w-auto sm:min-w-0 sm:max-w-56 sm:flex-1">
+              <option value="all">{t('catAll')}</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{t(catKey(c))}</option>
+              ))}
+            </select>
+            <span className="ms-auto text-sm font-semibold text-muted">{t('reportCount', { n: shown.length })}</span>
+          </div>
+
+          <div className="relative h-[min(62vh,560px)] min-h-[340px]">
+            <MapView lang={lang} reports={shown} mode={mode} picked={picked} focus={focus} onPick={pick} onSelect={setSelected} ariaLabel={t('showMap')} />
+            {sel && (
+              <div className="absolute inset-x-3 bottom-3 z-10 sm:inset-x-auto sm:start-3 sm:w-80">
+                <Card className="p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: CATEGORY_COLORS[sel.category] }} />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold">{t(catKey(sel.category))}</h3>
+                      <p className="text-xs text-muted">
+                        {date(sel.createdAt)}
+                        {sel.pending && ` · ${t('pending')}`}
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => setSelected(null)} aria-label={t('close')} className="grid size-8 place-items-center rounded-full hover:bg-bg">
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  {sel.description && <p className="mt-2 text-sm leading-relaxed" dir="auto">{sel.description}</p>}
+                  {sel.photoUrl && <img src={sel.photoUrl} alt="" loading="lazy" className="mt-3 max-h-44 w-full rounded-xl object-cover" />}
+                </Card>
+              </div>
+            )}
+          </div>
+
+          {(!data.connected || !data.online) && (
+            <p className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-xs text-muted">
+              <Info className="size-4 shrink-0" />
+              {!data.connected ? t('notConnected') : t('offlineMap')}
+            </p>
+          )}
+        </Card>
+
+        {/* ---------- form ---------- */}
+        <Card className="p-5 lg:sticky lg:top-24">
+          <form ref={formRef} onSubmit={onSubmit} noValidate>
+            <h2 className="text-lg font-bold">{t('newReport')}</h2>
+
+            <fieldset className="mt-4">
+              <legend className="label">{t('category')}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {CATEGORIES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={category === c}
+                    onClick={() => setCategory(c)}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-start text-[13px] font-semibold leading-tight transition ${
+                      category === c ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-bg hover:border-brand/50'
+                    }`}
+                  >
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: CATEGORY_COLORS[c] }} />
+                    {t(catKey(c))}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-5">
+              <span className="label">{t('location')}</span>
+              <button type="button" onClick={locate} className="btn-ghost w-full">
+                <LocateFixed className="size-4 text-brand" /> {t('useMyLocation')}
+              </button>
+              <p className={`hint flex items-center gap-1.5 ${picked ? 'font-semibold text-good' : ''}`} role="status">
+                {picked ? <CheckCircle2 className="size-3.5" /> : <MapPin className="size-3.5" />}
+                {t(locMsg)}
+                {picked && <span className="font-normal text-muted tabular-nums" dir="ltr">({num(picked.lat, 4)}, {num(picked.lng, 4)})</span>}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <label className="label" htmlFor="desc">
+                {t('description')} <span className="font-normal text-muted">({t('optional')})</span>
+              </label>
+              <textarea id="desc" rows={3} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} dir="auto" className="input resize-y" />
+              <p className="hint">{t('descHint')}</p>
+            </div>
+
+            <div className="mt-5">
+              <span className="label">
+                {t('photo')} <span className="font-normal text-muted">({t('optional')})</span>
+              </span>
+              <input ref={fileRef} id="photo" type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => void onPhoto(e.target.files?.[0])} />
+              {photo ? (
+                <div className="relative">
+                  <img src={photo} alt="" className="max-h-48 w-full rounded-xl object-cover" />
+                  <div className="absolute end-2 top-2 flex gap-2">
+                    <label htmlFor="photo" className="btn cursor-pointer bg-card/95 text-ink shadow-card">
+                      <Camera className="size-4" /> {t('changePhoto')}
+                    </label>
+                    <button type="button" onClick={() => { setPhoto(null); if (fileRef.current) fileRef.current.value = ''; }} className="btn bg-card/95 text-bad shadow-card" aria-label={t('removePhoto')}>
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label htmlFor="photo" className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line bg-bg text-sm font-semibold text-muted transition hover:border-brand/50 hover:text-brand">
+                  <Camera className="size-6" />
+                  {t('photo')}
+                </label>
+              )}
+              <p className="hint">{t('photoHint')}</p>
+            </div>
+
+            <button type="submit" disabled={sending} className="btn-primary mt-6 w-full text-base">
+              <Send className="size-4 rtl:-scale-x-100" />
+              {sending ? t('sending') : t('submit')}
+            </button>
+
+            {result && (
+              <p role="status" className={`mt-3 flex gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold ${resultMsg[result].tone}`}>
+                {(() => {
+                  const { Icon } = resultMsg[result];
+                  return <Icon className="mt-0.5 size-4 shrink-0" />;
+                })()}
+                {t(resultMsg[result].key)}
+              </p>
+            )}
+            {data.queue.length > 0 && <p className="hint mt-3">{t('queueCount', { n: data.queue.length })}</p>}
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}

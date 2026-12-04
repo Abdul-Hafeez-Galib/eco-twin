@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { mapsLink, nearestPlace } from './places';
+import { inArea } from './types';
+import { STRINGS } from '../i18n/strings';
+
+describe('places', () => {
+  it('names the nearest town in the chosen language', () => {
+    expect(nearestPlace({ lat: 23.7, lng: 53.68 }, 'en')).toBe('Madinat Zayed');
+    expect(nearestPlace({ lat: 23.7, lng: 53.68 }, 'ar')).toBe('مدينة زايد');
+    expect(nearestPlace({ lat: 24.1, lng: 52.7 }, 'en')).toBe('Ruwais');
+  });
+
+  it('builds a maps link with 5 decimals', () => {
+    expect(mapsLink({ lat: 23.5, lng: 53.25 })).toContain('query=23.50000,53.25000');
+  });
+
+  it('accepts Al Dhafra and rejects Dubai', () => {
+    expect(inArea(23.68, 53.7)).toBe(true);
+    expect(inArea(25.2, 55.27)).toBe(false);
+  });
+});
+
+describe('translations', () => {
+  it('every Arabic string is filled in and keeps the same placeholders', () => {
+    for (const key of Object.keys(STRINGS.en) as (keyof typeof STRINGS.en)[]) {
+      const en = STRINGS.en[key];
+      const ar = STRINGS.ar[key];
+      expect(ar.trim(), key).not.toBe('');
+      const vars = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
+      expect(vars(ar), key).toBe(vars(en));
+    }
+  });
+});

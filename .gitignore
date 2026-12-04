@@ -46,3 +46,7 @@ env/
 
 # Local tool settings
 .claude/
+
+# Build output
+dev-dist/
+*.tsbuildinfo

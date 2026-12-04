@@ -1,49 +1,57 @@
-# Al Dhafra Eco Twin
+# Eco Twin · Al Dhafra
 
-A free, bilingual (Arabic / English) web app that shows Al Dhafra farmers, in 3D, how salt is likely to build
-up in their soil over 5 years, and how changing irrigation can slow it.
+A free, bilingual (Arabic / English) web app that helps Al Dhafra's farmers and community protect the land.
+It installs on a phone like an app and works with weak or no signal.
 
 Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 
 ## Features
-| # | Feature | Status |
-|---|---|---|
-| 1 | **Farm salinity simulator:** enter water salinity (EC, dS/m) and crop; a 3D soil view shows predicted root-zone salt over 5 years for **current** vs **recommended** irrigation, with yield effect and extra water needed | Built |
-| 2 | **Citizen reports:** report an environmental problem with a photo and location; map with heatmap; moderated in a Google Sheet ([setup](docs/BACKEND.md)) | Built (backend setup needed) |
-| 3 | **Volunteer clean-ups:** turn report hotspots into clean-up missions people can join | Planned |
-| 4 | **Coast and desert layers:** awareness guidance for protected areas and sensitive habitats | Planned |
-| 5 | **Extras:** offline report queue (built), weekly summary page, WhatsApp share card | Partly built |
+| Feature | What it does |
+|---|---|
+| **Farm salinity simulator** | Enter irrigation water salinity (EC) and crop. A 3D soil view shows predicted root-zone salt over 5 years, current vs recommended watering, with yield effect and extra water needed. |
+| **Citizen reports** | Report litter, dumping, spills, off-road damage and more, with a photo and map location. Map with pins and heatmap. Reports are moderated before they appear. |
+| **Clean-ups** | Approved reports group into hotspots. Planned clean-up missions people can join, with directions and WhatsApp sharing. Weekly summary. |
+| **Coast & desert** | Practical guidance for driving, camping and going to sea, linked to reporting. |
+| **Built for everyone** | Full Arabic and English (right-to-left layout, map labels in the chosen language), mobile-first, offline queue, installable (PWA), dark mode, keyboard and screen-reader friendly. |
 
-The app **predicts and informs**. It is an estimate from a simplified, published model, not a measurement,
-not monitoring and not live data. See [docs/MODEL.md](docs/MODEL.md) for the formulas, assumptions and sources.
+The farm simulator **predicts and informs**. It uses a simplified, published model, not measurements.
+See [docs/MODEL.md](docs/MODEL.md) for formulas, assumptions and sources.
+
+## Tech
+- React 18, TypeScript (strict), Vite, Tailwind CSS
+- three.js (3D soil), MapLibre GL with OpenFreeMap vector tiles (bilingual map labels)
+- Supabase (Postgres, Row Level Security, storage), optional: the app runs in demo mode without it
+- Vitest unit tests, ESLint, GitHub Actions CI, vite-plugin-pwa (offline + install)
+
+## Run locally
+```bash
+npm install
+```
+```bash
+npm run dev
+```
+Then open the address it prints (usually http://localhost:5173).
+
+## Checks
+```bash
+npm run check
+```
+Runs the type check, linter and unit tests. GitHub runs the same checks plus a production build on every push.
+
+## Backend
+See [docs/BACKEND.md](docs/BACKEND.md) to connect Supabase (free, about 10 minutes).
+
+## Project layout
+```
+src/
+  lib/          model, data, storage, hotspots (pure logic + tests)
+  i18n/         all English and Arabic text
+  components/   app shell and shared UI
+  features/     farm, reports, cleanups, guide, about
+supabase/       database schema and security rules
+docs/           model notes and backend setup
+```
 
 ## Team
 - Abdul Hafeez Galib
-- _Sister: name and role TBD_
-
-## Stack
-- Plain HTML, CSS and JavaScript (no build step), hosted on GitHub Pages
-- three.js (loaded from a CDN) for the 3D view
-- Crop data in [js/crops.js](js/crops.js), easy to review and update
-
-## How to run
-The page uses JavaScript modules, which browsers only load from a web server (not by double-clicking the file).
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open http://localhost:8000.
-
-## How to test the model
-```bash
-node --test test/*.test.mjs
-```
-
-## Proof plan
-1. **Model check:** compare predictions against measured values from published field studies.
-2. **User testing:** 2 or more real people test it remotely (video call / WhatsApp); feedback recorded in `docs/`.
-3. **Partner:** outreach by email; any reply stored in `docs/partnership/`.
-
-## Sources
-_TBD: cite the official source for any Al Dhafra salinity statistics before using them._
+- _Second team member: name and role TBD_

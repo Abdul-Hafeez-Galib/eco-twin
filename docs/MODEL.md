@@ -7,7 +7,7 @@ It is an **estimate**, not a measurement. Every formula and assumption is listed
 | Input | Unit | Meaning |
 |---|---|---|
 | `ECw` | dS/m | Salinity (electrical conductivity) of the irrigation water |
-| crop | - | Picks the crop's salt-tolerance values (see `js/crops.js`) |
+| crop | - | Picks the crop's salt-tolerance values (see `src/lib/crops.ts`) |
 | current leaching fraction `LF` | 0-1 | Share of applied water that drains below the roots. Low = 5%, medium = 10%, high = 20% |
 | starting soil salinity `ECe0` | dS/m | Soil saturation-extract EC now. If unknown, the app assumes `ECe0 = ECw` |
 

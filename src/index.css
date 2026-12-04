@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Palette as RGB triplets so Tailwind can add opacity (bg-brand/10). */
+:root {
+  --bg: 246 243 236;
+  --card: 255 255 255;
+  --ink: 28 38 35;
+  --muted: 92 106 101;
+  --line: 228 221 208;
+  --brand: 37 94 78;
+  --brand-soft: 226 238 232;
+  --accent: 196 143 52;
+  --bad: 181 83 47;
+  --good: 39 125 92;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 15 21 19;
+    --card: 25 33 30;
+    --ink: 232 237 234;
+    --muted: 150 166 159;
+    --line: 44 54 50;
+    --brand: 124 195 168;
+    --brand-soft: 31 47 41;
+    --accent: 224 178 94;
+    --bad: 229 138 99;
+    --good: 111 207 159;
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+  html[lang='ar'] body {
+    @apply font-ar;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+  }
+  input[type='range'] {
+    accent-color: rgb(var(--brand));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-card shadow-card;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition
+      active:scale-[0.98] disabled:cursor-default disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white hover:brightness-110 dark:text-bg;
+  }
+  .btn-soft {
+    @apply btn bg-brand-soft text-brand hover:brightness-95;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-card text-ink hover:bg-bg;
+  }
+  .label {
+    @apply mb-2 block text-sm font-semibold;
+  }
+  .hint {
+    @apply mt-1.5 text-xs leading-relaxed text-muted;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-base text-ink placeholder:text-muted/70
+      focus:border-brand focus:outline-none;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+}
+
+/* Map popups follow the app's look and direction. */
+.maplibregl-popup-content {
+  @apply rounded-xl bg-card p-3 text-ink shadow-card;
+  font-family: inherit;
+}
+.maplibregl-popup-tip {
+  border-top-color: rgb(var(--card)) !important;
+  border-bottom-color: rgb(var(--card)) !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}

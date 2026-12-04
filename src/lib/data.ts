@@ -1,0 +1,226 @@
+// App data: approved reports, missions, this device's own reports and the offline queue.
+// A tiny store that React components read with useData().
+import { useSyncExternalStore } from 'react';
+import { supabase, photoUrl, PHOTO_BUCKET } from './supabase';
+import { storage, deviceId } from './storage';
+import type { Mission, QueuedReport, Report } from './types';
+
+interface State {
+  connected: boolean;
+  online: boolean;
+  loading: boolean;
+  loadedAt: string | null;
+  reports: Report[];
+  missions: Mission[];
+  /** Reports sent from this device that aren't approved (yet). */
+  mine: Report[];
+  queue: QueuedReport[];
+  joined: string[];
+}
+
+const K = { cache: 'cache.v1', mine: 'mine.v1', queue: 'queue.v1', joined: 'joined.v1' };
+const cached = storage.getJSON<{ reports: Report[]; missions: Mission[]; loadedAt: string | null }>(K.cache, {
+  reports: [],
+  missions: [],
+  loadedAt: null,
+});
+
+let state: State = {
+  connected: Boolean(supabase),
+  online: typeof navigator === 'undefined' ? true : navigator.onLine,
+  loading: false,
+  ...cached,
+  mine: storage.getJSON<Report[]>(K.mine, []),
+  queue: storage.getJSON<QueuedReport[]>(K.queue, []),
+  joined: storage.getJSON<string[]>(K.joined, []),
+};
+
+const listeners = new Set<() => void>();
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+export function useData(): State {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state,
+  );
+}
+
+// ---------- loading ----------
+interface ReportRow {
+  id: string;
+  created_at: string;
+  lat: number;
+  lng: number;
+  category: Report['category'];
+  description: string;
+  photo_path: string | null;
+  cleanup_status: Report['cleanupStatus'];
+}
+interface MissionRow {
+  id: string;
+  title_en: string;
+  title_ar: string;
+  starts_at: string;
+  lat: number;
+  lng: number;
+  meeting_point_en: string;
+  meeting_point_ar: string;
+  status: 'planned' | 'done';
+  reports_cleared: number;
+  after_photo_url: string | null;
+}
+
+let refreshing: Promise<void> | null = null;
+export function refresh(): Promise<void> {
+  if (!supabase || !state.online) return Promise.resolve();
+  if (refreshing) return refreshing;
+  set({ loading: true });
+  refreshing = (async () => {
+    try {
+      const [r, m, c] = await Promise.all([
+        supabase.from('reports').select('id,created_at,lat,lng,category,description,photo_path,cleanup_status').order('created_at', { ascending: false }).limit(2000),
+        supabase.from('missions').select('*').order('starts_at', { ascending: true }),
+        supabase.rpc('mission_join_counts'),
+      ]);
+      if (r.error || m.error) throw r.error ?? m.error;
+      const counts = new Map<string, number>((c.data as { mission_id: string; joins: number }[] | null ?? []).map((x) => [x.mission_id, Number(x.joins)]));
+      const reports: Report[] = (r.data as ReportRow[]).map((x) => ({
+        id: x.id,
+        createdAt: x.created_at,
+        lat: x.lat,
+        lng: x.lng,
+        category: x.category,
+        description: x.description,
+        photoUrl: photoUrl(x.photo_path),
+        cleanupStatus: x.cleanup_status,
+      }));
+      const missions: Mission[] = (m.data as MissionRow[]).map((x) => ({
+        id: x.id,
+        title: { en: x.title_en, ar: x.title_ar },
+        startsAt: x.starts_at,
+        lat: x.lat,
+        lng: x.lng,
+        meetingPoint: { en: x.meeting_point_en, ar: x.meeting_point_ar },
+        status: x.status,
+        reportsCleared: x.reports_cleared,
+        afterPhotoUrl: x.after_photo_url,
+        joins: counts.get(x.id) ?? 0,
+      }));
+      const approved = new Set(reports.map((x) => x.id));
+      const mine = state.mine.filter((x) => !approved.has(x.id));
+      const loadedAt = new Date().toISOString();
+      storage.setJSON(K.cache, { reports, missions, loadedAt });
+      storage.setJSON(K.mine, mine);
+      set({ reports, missions, mine, loadedAt });
+    } catch {
+      /* keep the cached copy */
+    } finally {
+      set({ loading: false });
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+// ---------- submitting ----------
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [head, b64] = dataUrl.split(',');
+  const mime = /data:(.*?);/.exec(head ?? '')?.[1] ?? 'image/jpeg';
+  const bin = atob(b64 ?? '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+async function send(q: QueuedReport): Promise<'sent' | 'retry' | 'drop'> {
+  if (!supabase) return 'retry';
+  let photo_path: string | null = null;
+  if (q.photo) {
+    photo_path = `reports/${q.id}.jpg`;
+    const up = await supabase.storage.from(PHOTO_BUCKET).upload(photo_path, dataUrlToBlob(q.photo), { contentType: 'image/jpeg', upsert: false });
+    if (up.error && !/exists|duplicate/i.test(up.error.message)) {
+      if (/size|mime|policy/i.test(up.error.message)) photo_path = null; // photo rejected: send report without it
+      else return 'retry';
+    }
+  }
+  const { error } = await supabase.from('reports').insert({
+    id: q.id,
+    created_at: q.createdAt,
+    lat: q.lat,
+    lng: q.lng,
+    category: q.category,
+    description: q.description,
+    photo_path,
+  });
+  if (!error || error.code === '23505') return 'sent'; // 23505 = already sent on an earlier try
+  if (error.code === '23514' || error.code === '42501') return 'drop'; // rejected by a rule: retrying won't help
+  return 'retry';
+}
+
+let flushing: Promise<void> | null = null;
+export function flushQueue(): Promise<void> {
+  if (!supabase || !state.online || !state.queue.length) return Promise.resolve();
+  if (flushing) return flushing;
+  flushing = (async () => {
+    for (const q of [...state.queue]) {
+      let result: 'sent' | 'retry' | 'drop';
+      try {
+        result = await send(q);
+      } catch {
+        result = 'retry';
+      }
+      if (result === 'retry') break;
+      const queue = state.queue.filter((x) => x.id !== q.id);
+      storage.setJSON(K.queue, queue);
+      set({ queue });
+    }
+  })().finally(() => {
+    flushing = null;
+  });
+  return flushing;
+}
+
+export type SubmitResult = 'sent' | 'queued' | 'local';
+
+export async function submitReport(q: QueuedReport): Promise<SubmitResult> {
+  const queue = [...state.queue, q];
+  if (!storage.setJSON(K.queue, queue)) storage.setJSON(K.queue, [...state.queue, { ...q, photo: null }]); // storage full: drop photo
+  const mineItem: Report = { ...q, photoUrl: q.photo, cleanupStatus: 'open', pending: true };
+  const mine = [...state.mine, mineItem];
+  storage.setJSON(K.mine, mine.map((m) => ({ ...m, photoUrl: null }))); // don't keep photos twice
+  set({ queue, mine });
+
+  if (!supabase) return 'local';
+  if (!state.online) return 'queued';
+  await flushQueue();
+  return state.queue.some((x) => x.id === q.id) ? 'queued' : 'sent';
+}
+
+// ---------- joining a mission ----------
+export async function joinMission(id: string): Promise<boolean> {
+  if (!supabase || !state.online) return false;
+  const { error } = await supabase.from('mission_joins').insert({ mission_id: id, device_id: deviceId() });
+  if (error && error.code !== '23505') return false;
+  const joined = [...new Set([...state.joined, id])];
+  storage.setJSON(K.joined, joined);
+  set({
+    joined,
+    missions: state.missions.map((m) => (m.id === id && !error ? { ...m, joins: m.joins + 1 } : m)),
+  });
+  return true;
+}
+
+// ---------- connectivity ----------
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    set({ online: true });
+    void flushQueue().then(refresh);
+  });
+  window.addEventListener('offline', () => set({ online: false }));
+}

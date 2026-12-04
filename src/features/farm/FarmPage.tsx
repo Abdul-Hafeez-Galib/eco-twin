@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Droplets, Info, Pause, Play, RotateCcw, Share2, Sprout } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
+import type { StringKey } from '../../i18n/strings';
+import { CROPS, cropById } from '../../lib/crops';
+import { atYear, compare } from '../../lib/model';
+import { storage } from '../../lib/storage';
+import { linkTo } from '../../lib/route';
+import { shareText } from '../../lib/share';
+import { Card, SectionTitle, Stat } from '../../components/ui';
+import { REPO_URL } from '../about/AboutSheet';
+import { SoilScene } from './SoilScene';
+
+const LF_OPTIONS: { value: number; label: StringKey }[] = [
+  { value: 0.05, label: 'lfLow' },
+  { value: 0.1, label: 'lfMed' },
+  { value: 0.2, label: 'lfHigh' },
+];
+
+interface Inputs {
+  ecw: number;
+  cropId: string;
+  lf: number;
+  soil: string;
+}
+const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '' };
+
+export default function FarmPage() {
+  const { t, num, lang, dir } = useI18n();
+  const [inputs, setInputs] = useState<Inputs>(() => ({ ...DEFAULTS, ...storage.getJSON<Partial<Inputs>>('farm.v1', {}) }));
+  const [year, setYear] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    storage.setJSON('farm.v1', inputs);
+  }, [inputs]);
+
+  const crop = cropById(inputs.cropId);
+  const soilNum = inputs.soil.trim() === '' ? null : Number(inputs.soil);
+  const result = useMemo(
+    () => compare({ ECw: inputs.ecw, crop, currentLF: inputs.lf, startECe: soilNum != null && Number.isFinite(soilNum) ? soilNum : null }),
+    [inputs.ecw, crop, inputs.lf, soilNum],
+  );
+  const cur = atYear(result.current, year);
+  const rec = atYear(result.recommended, year);
+
+  // Animate years 0 -> 5.
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      setYear((y) => {
+        const next = Math.min(5, y + dt * 0.75);
+        if (next >= 5) setPlaying(false);
+        return next;
+      });
+      raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [playing]);
+
+  const onPlay = () => {
+    if (year >= 5) setYear(0);
+    setPlaying((p) => !p);
+  };
+  const update = (patch: Partial<Inputs>) => setInputs((s) => ({ ...s, ...patch }));
+  const whole = Math.floor(year + 1e-6);
+  const unit = t('dsm');
+
+  const advice = result.alreadyOk
+    ? { tone: 'good' as const, Icon: CheckCircle2, text: t('adviceOk') }
+    : !result.feasible
+      ? { tone: 'bad' as const, Icon: AlertTriangle, text: t('adviceNo') }
+      : { tone: 'brand' as const, Icon: Droplets, text: t('adviceMore', { pct: Math.round(result.extraWaterPct), lf: Math.round(result.recommendedLF * 100) }) };
+
+  const end = { cur: result.current.at(-1)!, rec: result.recommended.at(-1)! };
+  const onShare = () =>
+    shareText(
+      t('shareFarmText', { crop: crop.name[lang], cur: `${num(end.cur.yield)}%`, rec: `${num(end.rec.yield)}%` }),
+      linkTo('farm'),
+    );
+
+  return (
+    <div>
+      <SectionTitle icon={<Sprout className="size-5" />} title={t('farmTitle')} intro={t('farmIntro')} />
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
+        {/* ---------- inputs ---------- */}
+        <Card className="order-2 p-5 lg:sticky lg:top-24 lg:order-1">
+          <label className="label" htmlFor="ecw">{t('waterEC')}</label>
+          <div className="flex items-center gap-3">
+            <input
+              id="ecw"
+              type="range"
+              min={0.5}
+              max={20}
+              step={0.1}
+              value={inputs.ecw}
+              onChange={(e) => update({ ecw: Number(e.target.value) })}
+              className="h-2 flex-1"
+              aria-valuetext={`${num(inputs.ecw, 1)} ${unit}`}
+            />
+            <div className="flex w-28 items-center rounded-xl border border-line bg-bg pe-2 focus-within:border-brand">
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0.5}
+                max={20}
+                step={0.1}
+                value={inputs.ecw}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (Number.isFinite(v)) update({ ecw: Math.min(20, Math.max(0.5, v)) });
+                }}
+                aria-label={t('waterEC')}
+                className="w-full bg-transparent px-2.5 py-2 text-base font-semibold tabular-nums focus:outline-none"
+              />
+              <span className="text-xs text-muted">{unit}</span>
+            </div>
+          </div>
+          <p className="hint">{t('waterHint')}</p>
+
+          <fieldset className="mt-5">
+            <legend className="label">{t('crop')}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+              {CROPS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={c.id === inputs.cropId}
+                  onClick={() => update({ cropId: c.id })}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-start text-sm font-semibold transition ${
+                    c.id === inputs.cropId ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-bg hover:border-brand/50'
+                  }`}
+                >
+                  {c.name[lang]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="mt-5">
+            <legend className="label">{t('leaching')}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {LF_OPTIONS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={inputs.lf === o.value}
+                  onClick={() => update({ lf: o.value })}
+                  className={`flex min-h-16 flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition ${
+                    inputs.lf === o.value ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-bg hover:border-brand/50'
+                  }`}
+                >
+                  <span className="text-sm font-semibold leading-tight">{t(o.label)}</span>
+                  <span className="mt-0.5 text-[11px] text-muted">{t('lfAbout', { n: Math.round(o.value * 100) })}</span>
+                </button>
+              ))}
+            </div>
+            <p className="hint">{t('leachingHint')}</p>
+          </fieldset>
+
+          <label className="label mt-5" htmlFor="soil">{t('soilEC')}</label>
+          <div className="flex items-center rounded-xl border border-line bg-bg pe-3 focus-within:border-brand">
+            <input
+              id="soil"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={40}
+              step={0.1}
+              value={inputs.soil}
+              onChange={(e) => update({ soil: e.target.value })}
+              placeholder={num(inputs.ecw, 1)}
+              className="w-full bg-transparent px-3 py-2.5 text-base tabular-nums focus:outline-none"
+            />
+            <span className="text-xs text-muted">{unit}</span>
+          </div>
+          <p className="hint">{t('soilHint')}</p>
+        </Card>
+
+        {/* ---------- results ---------- */}
+        <div className="order-1 grid min-w-0 gap-5 lg:order-2">
+          <Card className="overflow-hidden">
+            <SoilScene
+              current={cur}
+              recommended={rec}
+              kind={crop.kind}
+              rtl={dir === 'rtl'}
+              labels={{ current: t('currentShort'), recommended: t('recommendedShort') }}
+              ariaLabel={t('sceneLabel')}
+            />
+            <div className="flex items-center gap-3 border-t border-line px-4 py-3">
+              <button type="button" onClick={onPlay} className="btn-primary min-w-28">
+                {playing ? <Pause className="size-4" /> : year >= 5 ? <RotateCcw className="size-4" /> : <Play className="size-4" />}
+                {playing ? t('pause') : year >= 5 ? t('replay') : t('play')}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={5}
+                step={0.01}
+                value={year}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setYear(Number(e.target.value));
+                }}
+                aria-label={t('year')}
+                aria-valuetext={t('yearOf', { n: whole })}
+                className="h-2 min-w-0 flex-1"
+              />
+              <span className="shrink-0 text-sm text-muted">
+                {t('year')} <b className="text-lg tabular-nums text-ink">{num(whole)}</b>
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 text-[11px] text-muted">
+              <div className="flex flex-1 items-center gap-2">
+                <span>{t('legendLow')}</span>
+                <span className="h-1.5 max-w-40 flex-1 rounded-full bg-gradient-to-r from-[#8b5a2b] via-[#c9a67a] to-[#f4f1ea] rtl:bg-gradient-to-l" />
+                <span>{t('legendHigh')}</span>
+              </div>
+              <span className="hidden sm:inline">{t('dragHint')}</span>
+            </div>
+          </Card>
+
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
+            {[
+              { key: 'current' as const, s: cur, tone: 'bad' as const },
+              { key: 'recommended' as const, s: rec, tone: 'good' as const },
+            ].map(({ key, s, tone }) => (
+              <Card key={key} className="p-4 sm:p-5">
+                <h3 className={`text-sm font-bold ${tone === 'bad' ? 'text-bad' : 'text-good'}`}>{t(key)}</h3>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Stat label={t('salt')} value={`${num(s.ECe, 1)}`} sub={<span className="text-xs text-muted">{unit}</span>} />
+                  <Stat label={t('yield')} value={`${num(s.yield)}%`} tone={tone} />
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft">
+                  <div className={`h-full rounded-full transition-[width] ${tone === 'bad' ? 'bg-bad' : 'bg-good'}`} style={{ width: `${s.yield}%` }} />
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="p-5">
+            <h3 className="text-sm font-bold text-muted">{t('advice')}</h3>
+            <div className="mt-2 flex gap-3">
+              <advice.Icon className={`mt-0.5 size-6 shrink-0 ${advice.tone === 'good' ? 'text-good' : advice.tone === 'bad' ? 'text-bad' : 'text-brand'}`} />
+              <p className="text-lg font-bold leading-snug">{advice.text}</p>
+            </div>
+            <ul className="mt-4 space-y-1.5 text-sm text-muted">
+              <li>{t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) })}</li>
+              {!result.alreadyOk && result.feasible && <li>{t('adviceDrainage')}</li>}
+            </ul>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={onShare} className="btn-soft">
+                <Share2 className="size-4" /> {t('share')}
+              </button>
+              <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                <Info className="size-4" /> {t('howItWorks')}
+              </a>
+            </div>
+            <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">{t('disclaimer')}</p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
