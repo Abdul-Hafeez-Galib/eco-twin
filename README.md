@@ -3,6 +3,8 @@
 A free, bilingual (Arabic / English) web app that helps Al Dhafra's farmers and community protect the land.
 It installs on a phone like an app and works with weak or no signal.
 
+**Live app:** https://eco-twin-aldhafra.vercel.app (open on a phone and choose "Add to Home Screen" to install)
+
 Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 
 ## Features
