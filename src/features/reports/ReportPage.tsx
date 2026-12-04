@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -8,8 +8,17 @@ import { preparePhoto } from '../../lib/image';
 import { CATEGORIES, CATEGORY_COLORS, inArea, type Category, type Report } from '../../lib/types';
 import { Card, SectionTitle, Segmented } from '../../components/ui';
 import { MapView } from './MapView';
+import { ContactList } from '../../components/ContactList';
 
 const catKey = (c: Category) => `cat_${c}` as StringKey;
+
+// Problems that may need the authorities, not only volunteers: show tap-to-call numbers.
+const URGENT: Partial<Record<Category, string[]>> = {
+  oil: ['800555', '996'],
+  marine: ['800555', '996'],
+  wildlife: ['800555'],
+  dumping: ['800555', '+97128988888'],
+};
 
 const WARN_MSGS = new Set<StringKey>(['outsideArea', 'outsideAreaYou', 'locationFail', 'locationDenied', 'locationRough']);
 
@@ -238,6 +247,14 @@ export default function ReportPage() {
                   </button>
                 ))}
               </div>
+              {URGENT[category] && (
+                <div className="mt-3 rounded-xl border border-bad/30 bg-bad/5 px-3 py-2" role="note">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-bad">
+                    <PhoneCall className="size-4" /> {t('callNow')}
+                  </p>
+                  <ContactList only={URGENT[category]} />
+                </div>
+              )}
             </fieldset>
 
             <div className="mt-5">
