@@ -2,7 +2,7 @@
 -- Run once in Supabase: SQL Editor -> New query -> paste -> Run. See docs/BACKEND.md.
 --
 -- Security model (Row Level Security):
---   * The public (anon key) can SUBMIT reports, but only as 'pending', inside Al Dhafra, with limited text.
+--   * The public (publishable key) can SUBMIT reports, but only as 'pending', inside Al Dhafra, with limited text.
 --   * The public can only READ reports a moderator has 'approved'.
 --   * Missions are created and edited only by moderators (Supabase dashboard).
 --   * The public can join a mission once per device. Join counts come from a function, not raw rows.

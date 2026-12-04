@@ -6,7 +6,7 @@ With Supabase connected, reports, photos and clean-up missions are shared betwee
 ## 1. Create the project
 1. Sign up at https://supabase.com (free plan).
 2. **New project** → name it `eco-twin`, pick a strong database password (save it in a password manager),
-   region **closest to the UAE** (e.g. Mumbai or Frankfurt).
+   region close to the UAE (Mumbai or Frankfurt are nearest). Our project uses Sydney, which works fine for this scale.
 
 ## 2. Create the tables and security rules
 1. In the project: **SQL Editor → New query**.
@@ -14,12 +14,12 @@ With Supabase connected, reports, photos and clean-up missions are shared betwee
    It creates the `reports`, `missions` and `mission_joins` tables, the photo bucket and all security rules.
 
 ## 3. Connect the app
-1. **Project Settings → API**: copy the **Project URL** and the **anon public** key.
+1. **Project Settings → API**: copy the **Project URL** and the **publishable** key (starts with `sb_publishable_`). Never use the secret key in the app.
 2. Locally: copy `.env.example` to `.env.local` and paste both values.
 3. For the deployed site: GitHub repo → **Settings → Secrets and variables → Actions → Variables**, add
-   `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. (Older projects can use the legacy `VITE_SUPABASE_ANON_KEY` instead; the app accepts both.)
 
-The anon key is designed to be public. Security comes from the database rules (Row Level Security):
+The publishable key is designed to be public. Security comes from the database rules (Row Level Security):
 the public can only submit pending reports and read approved ones.
 
 ## 4. Moderate reports (daily during testing)
