@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Al Dhafra Eco Twin</title>
+  <meta name="description" content="Free, bilingual 3D soil salinity simulator for Al Dhafra farmers." />
+  <meta name="theme-color" content="#2f5d50" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1 data-i18n="appName">Al Dhafra Eco Twin</h1>
+        <p class="tagline" data-i18n="tagline"></p>
+      </div>
+    </div>
+    <button id="langBtn" class="lang" type="button" aria-label="Switch language">العربية</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="farm" data-i18n="tabFarm">Farm</button>
+    <button role="tab" class="tab" data-tab="reports" data-i18n="tabReports">Reports</button>
+    <button role="tab" class="tab" data-tab="cleanups" data-i18n="tabCleanups">Clean-ups</button>
+    <button role="tab" class="tab" data-tab="coast" data-i18n="tabCoast">Coast &amp; desert</button>
+  </nav>
+
+  <main>
+    <section id="panel-farm" class="panel active">
+      <div class="farm">
+        <form class="card inputs" id="inputs" onsubmit="return false">
+          <h2 data-i18n="inputs"></h2>
+
+          <label for="ecw" data-i18n="waterEC"></label>
+          <div class="range-row">
+            <input id="ecw" type="range" min="0.5" max="20" step="0.1" value="6" />
+            <input id="ecwNum" type="number" min="0.5" max="20" step="0.1" value="6" inputmode="decimal" />
+          </div>
+          <p class="hint" data-i18n="waterHint"></p>
+
+          <label for="crop" data-i18n="crop"></label>
+          <select id="crop"></select>
+
+          <fieldset>
+            <legend data-i18n="leaching"></legend>
+            <label class="radio"><input type="radio" name="lf" value="0.05" /> <span data-i18n="lfLow"></span></label>
+            <label class="radio"><input type="radio" name="lf" value="0.10" checked /> <span data-i18n="lfMed"></span></label>
+            <label class="radio"><input type="radio" name="lf" value="0.20" /> <span data-i18n="lfHigh"></span></label>
+          </fieldset>
+
+          <label for="soil" data-i18n="soilEC"></label>
+          <input id="soil" type="number" min="0" max="40" step="0.1" inputmode="decimal" placeholder="—" />
+          <p class="hint" data-i18n="soilHint"></p>
+        </form>
+
+        <div class="viz">
+          <div class="card scene-card">
+            <div id="scene" class="scene" aria-label="3D soil view">
+              <div class="col-label" id="labelCurrent" data-i18n="current"></div>
+              <div class="col-label" id="labelRecommended" data-i18n="recommended"></div>
+            </div>
+            <div class="timeline">
+              <button id="playBtn" class="play" type="button" data-i18n="play">Play</button>
+              <input id="yearSlider" type="range" min="0" max="5" step="0.01" value="0" aria-label="Year" />
+              <span class="year-label"><span data-i18n="year"></span> <b id="yearNum">0</b></span>
+            </div>
+            <div class="legend">
+              <span data-i18n="legendLow"></span>
+              <span class="legend-bar" aria-hidden="true"></span>
+              <span data-i18n="legendHigh"></span>
+            </div>
+          </div>
+
+          <div class="results">
+            <div class="card result current">
+              <h3 data-i18n="current"></h3>
+              <div class="metric"><span data-i18n="salt"></span><b id="curSalt"></b></div>
+              <div class="metric"><span data-i18n="yield"></span><b id="curYield"></b></div>
+              <div class="bar"><span id="curYieldBar"></span></div>
+            </div>
+            <div class="card result recommended">
+              <h3 data-i18n="recommended"></h3>
+              <div class="metric"><span data-i18n="salt"></span><b id="recSalt"></b></div>
+              <div class="metric"><span data-i18n="yield"></span><b id="recYield"></b></div>
+              <div class="bar"><span id="recYieldBar"></span></div>
+            </div>
+          </div>
+
+          <div class="card advice">
+            <h3 data-i18n="advice"></h3>
+            <p id="adviceText"></p>
+            <p class="limit" id="limitText"></p>
+            <p class="disclaimer"><span data-i18n="disclaimer"></span>
+              <a href="https://github.com/Abdul-Hafeez-Galib/al-dhafra-eco-twin/blob/main/docs/MODEL.md" target="_blank" rel="noopener" data-i18n="howItWorks"></a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-reports" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
+    <section id="panel-cleanups" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
+    <section id="panel-coast" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
