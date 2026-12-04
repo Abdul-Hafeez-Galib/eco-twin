@@ -54,5 +54,5 @@ docs/           model notes and backend setup
 ```
 
 ## Team
-- Abdul Hafeez Galib
-- Kadeejathul Kubra Galib
+- Abdul Hafeez
+- Kadeejathul Kubra
