@@ -15,7 +15,7 @@ create table public.reports (
   id              uuid primary key,                      -- generated on the device (safe offline retries)
   created_at      timestamptz not null default now(),
   lat             double precision not null check (lat between 22.5 and 25.2),
-  lng             double precision not null check (lng between 51.4 and 54.9),
+  lng             double precision not null check (lng between 51.4 and 54.2),
   category        text not null check (category in ('litter','dumping','oil','wildlife','water','offroad','marine','other')),
   description     text not null default '' check (char_length(description) <= 500),
   photo_path      text check (photo_path is null or photo_path ~ '^reports/[0-9a-f-]{36}\.jpg$'),
@@ -80,6 +80,12 @@ language sql stable security definer set search_path = public as $$
   group by j.mission_id;
 $$;
 grant execute on function public.mission_join_counts() to anon, authenticated;
+
+-- ---------- explicit API grants (least privilege; RLS policies above still apply) ----------
+revoke all on public.reports, public.missions, public.mission_joins from anon, authenticated;
+grant select, insert on public.reports to anon, authenticated;
+grant select on public.missions to anon, authenticated;
+grant insert on public.mission_joins to anon, authenticated;
 
 -- ---------- photo storage ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

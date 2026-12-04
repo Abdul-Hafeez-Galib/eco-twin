@@ -31,3 +31,11 @@ describe('translations', () => {
     }
   });
 });
+
+describe('reporting area', () => {
+  it('covers every Al Dhafra town we name, and leaves out Abu Dhabi city', async () => {
+    const { PLACES } = await import('./places');
+    for (const p of PLACES) expect(inArea(p.lat, p.lng), p.name.en).toBe(true);
+    expect(inArea(24.45, 54.37)).toBe(false);
+  });
+});

@@ -3,11 +3,53 @@ import maplibregl, { type ExpressionSpecification, type GeoJSONSource, type MapG
 import 'maplibre-gl/dist/maplibre-gl.css';
 import rtlPluginUrl from '@mapbox/mapbox-gl-rtl-text/mapbox-gl-rtl-text.min.js?url';
 import type { Lang } from '../../i18n/strings';
-import { CATEGORY_COLORS, type Report } from '../../lib/types';
+import { AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
+import { PLACES } from '../../lib/places';
+
+const TOWNS: GeoJSON.FeatureCollection = {
+  type: 'FeatureCollection',
+  features: PLACES.map((p) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+    properties: { en: p.name.en, ar: p.name.ar },
+  })),
+};
 
 // Free vector map (no key). Labels are drawn on the device, so we pick their language.
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-export const AL_DHAFRA: [number, number] = [53.3, 23.45];
+
+// The map is built around Al Dhafra: it opens framed on the reporting area and can't drift far away.
+// Opening view: the inhabited part of Al Dhafra, from Al Sila and the islands to Liwa and Madinat Zayed.
+const START_BOUNDS: [[number, number], [number, number]] = [
+  [51.7, 23.0],
+  [54.0, 24.55],
+];
+const PAD = 1.2; // degrees of margin around the area
+const MAX_BOUNDS: [[number, number], [number, number]] = [
+  [AREA.minLng - PAD, AREA.minLat - PAD],
+  [AREA.maxLng + PAD, AREA.maxLat + PAD],
+];
+
+// Everything outside the reporting area is softly dimmed (a world polygon with the area cut out).
+const AREA_RING: [number, number][] = [
+  [AREA.minLng, AREA.minLat],
+  [AREA.maxLng, AREA.minLat],
+  [AREA.maxLng, AREA.maxLat],
+  [AREA.minLng, AREA.maxLat],
+  [AREA.minLng, AREA.minLat],
+];
+const OUTSIDE_MASK: GeoJSON.Feature = {
+  type: 'Feature',
+  properties: {},
+  geometry: {
+    type: 'Polygon',
+    coordinates: [
+      [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
+      [...AREA_RING].reverse(),
+    ],
+  },
+};
+const AREA_OUTLINE: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: AREA_RING } };
 
 // Arabic needs this plugin to join letters and run right-to-left. Bundled with the app.
 if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
@@ -66,9 +108,9 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     const map = new maplibregl.Map({
       container: host.current,
       style: STYLE_URL,
-      center: AL_DHAFRA,
-      zoom: 6.8,
-      minZoom: 5,
+      bounds: START_BOUNDS,
+      fitBoundsOptions: { padding: 8 },
+      maxBounds: MAX_BOUNDS,
       maxZoom: 17,
       attributionControl: { compact: true },
       dragRotate: false,
@@ -82,6 +124,36 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     map.on('load', () => {
       const { lang: l, reports: r, mode: m } = latest.current;
       applyLanguage(map, l);
+      map.addSource('area-mask', { type: 'geojson', data: OUTSIDE_MASK });
+      map.addLayer({ id: 'area-mask', type: 'fill', source: 'area-mask', paint: { 'fill-color': '#1c2623', 'fill-opacity': 0.28 } });
+      map.addSource('area-outline', { type: 'geojson', data: AREA_OUTLINE });
+      map.addLayer({
+        id: 'area-outline',
+        type: 'line',
+        source: 'area-outline',
+        paint: { 'line-color': '#255e4e', 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.8 },
+      });
+      map.addSource('towns', { type: 'geojson', data: TOWNS });
+      map.addLayer({
+        id: 'towns-dot',
+        type: 'circle',
+        source: 'towns',
+        paint: { 'circle-radius': 3.5, 'circle-color': '#255e4e', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 },
+      });
+      map.addLayer({
+        id: 'towns-label',
+        type: 'symbol',
+        source: 'towns',
+        layout: {
+          'text-field': ['get', l],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12,
+          'text-offset': [0, 0.9],
+          'text-anchor': 'top',
+          'text-allow-overlap': false,
+        },
+        paint: { 'text-color': '#1c2623', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+      });
       map.addSource('reports', { type: 'geojson', data: toGeoJSON(r) });
       map.addLayer({
         id: 'reports-heat',
@@ -135,7 +207,9 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready.current) applyLanguage(map, lang);
+    if (!map || !ready.current) return;
+    applyLanguage(map, lang);
+    map.setLayoutProperty('towns-label', 'text-field', ['get', lang]);
   }, [lang]);
 
   useEffect(() => {
