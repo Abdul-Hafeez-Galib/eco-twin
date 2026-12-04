@@ -38,6 +38,13 @@ export interface FeedbackRow {
   will_change: string | null;
   comment: string;
   lang: string;
+  hidden: boolean;
+}
+
+/** Hide junk feedback from the public count (or show it again). */
+export async function setFeedbackHidden(id: string, hidden: boolean): Promise<boolean> {
+  const { error } = await need().from('feedback').update({ hidden }).eq('id', id);
+  return !error;
 }
 
 function need() {
@@ -152,7 +159,7 @@ export async function listFeedback(): Promise<FeedbackRow[]> {
 
 /** CSV for the proof section of the submission. Quotes every field; safe for Excel and Google Sheets. */
 export function feedbackCsv(rows: FeedbackRow[]): string {
-  const cols: (keyof FeedbackRow)[] = ['created_at', 'role', 'rating', 'best', 'will_change', 'comment', 'lang'];
+  const cols: (keyof FeedbackRow)[] = ['created_at', 'role', 'rating', 'best', 'will_change', 'comment', 'lang', 'hidden'];
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   // A leading apostrophe stops spreadsheet apps treating a comment like "=..." as a formula.
   const safe = (v: unknown) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);

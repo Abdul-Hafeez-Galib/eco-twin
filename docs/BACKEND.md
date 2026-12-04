@@ -67,7 +67,14 @@ The same outline is in `src/lib/area.ts`; if you change one, change the other.
 Then run [`supabase/migrations/0005_report_dates.sql`](../supabase/migrations/0005_report_dates.sql): a report's date must be
 within the last 30 days (offline reports) and not in the future, so nobody can pin a report to the top of the lists.
 
+## 9. Honest tester count
+Run [`supabase/migrations/0006_feedback_limits.sql`](../supabase/migrations/0006_feedback_limits.sql) once. The public
+"tested by" number can't be inflated easily: one response per phone (random device id), at most 60 responses per
+hour from everyone, and moderators can **Hide** junk on the moderator page (hidden responses aren't counted).
+A determined attacker could still get around this; a CAPTCHA would be the next step if that happens.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).
-- Joining a mission stores only a random device id, to avoid double counting.
+- Joining a mission and sending feedback store only a random device id, to avoid double counting. It is made
+  on the phone and is not linked to a person.

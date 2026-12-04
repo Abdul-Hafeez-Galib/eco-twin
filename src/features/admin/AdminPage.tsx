@@ -9,6 +9,7 @@ import {
   getSession,
   isModerator,
   listFeedback,
+  setFeedbackHidden,
   listMissions,
   listReports,
   onAuthChange,
@@ -195,7 +196,7 @@ function Dashboard() {
       )}
 
       {view === 'missions' && <Missions missions={missions} reports={approved} after={after} />}
-      {view === 'feedback' && <Feedback rows={feedback} />}
+      {view === 'feedback' && <Feedback rows={feedback} after={after} />}
     </div>
   );
 }
@@ -379,11 +380,19 @@ function Field({ id, label, value, onChange, type = 'text', dir }: { id: string;
   );
 }
 
-function Feedback({ rows }: { rows: FeedbackRow[] }) {
+function Feedback({ rows, after }: { rows: FeedbackRow[]; after: (ok: boolean) => Promise<void> }) {
   const { t, num, date } = useI18n();
+  const [busy, setBusy] = useState<string | null>(null);
   if (!rows.length) return <Card className="p-8 text-center text-sm text-muted">{t('noFeedback')}</Card>;
-  const avg = rows.reduce((s, r) => s + r.rating, 0) / rows.length;
-  const yes = rows.filter((r) => r.will_change === 'yes').length;
+  // The summary matches the public count: hidden responses are left out.
+  const counted = rows.filter((r) => !r.hidden);
+  const avg = counted.length ? counted.reduce((s, r) => s + r.rating, 0) / counted.length : 0;
+  const yes = counted.filter((r) => r.will_change === 'yes').length;
+  const toggle = async (r: FeedbackRow) => {
+    setBusy(r.id);
+    await after(await setFeedbackHidden(r.id, !r.hidden));
+    setBusy(null);
+  };
   const download = () => {
     const blob = new Blob([`\uFEFF${feedbackCsv(rows)}`], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
@@ -395,7 +404,7 @@ function Feedback({ rows }: { rows: FeedbackRow[] }) {
   return (
     <div>
       <Card className="mb-3 flex flex-wrap items-center gap-3 p-4">
-        <p className="font-semibold">{t('feedbackSummary', { n: num(rows.length), avg: num(avg, 1), yes: num(yes) })}</p>
+        <p className="font-semibold">{t('feedbackSummary', { n: num(counted.length), avg: num(avg, 1), yes: num(yes) })}</p>
         <button type="button" className="btn-soft ms-auto" onClick={download}>
           <Download className="size-4" /> {t('downloadCsv')}
         </button>
@@ -418,6 +427,12 @@ function Feedback({ rows }: { rows: FeedbackRow[] }) {
                 {r.will_change && ` · ${t('fbChange')} ${t(`fb_${r.will_change}` as StringKey)}`}
               </p>
               {r.comment && <p className="mt-2 text-sm leading-relaxed" dir="auto">{r.comment}</p>}
+              <div className="mt-3 flex items-center gap-2">
+                {r.hidden && <span className="text-xs font-semibold text-bad">{t('fbHidden')}</span>}
+                <button type="button" disabled={busy === r.id} onClick={() => void toggle(r)} className="btn-ghost ms-auto py-1.5 text-xs">
+                  {r.hidden ? <RotateCcw className="size-3.5" /> : <EyeOff className="size-3.5" />} {r.hidden ? t('fbShow') : t('fbHide')}
+                </button>
+              </div>
             </Card>
           </li>
         ))}

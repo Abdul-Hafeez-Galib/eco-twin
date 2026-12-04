@@ -3,7 +3,7 @@ import { CheckCircle2, Send, Star } from 'lucide-react';
 import { Sheet } from '../../components/ui';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
-import { sendFeedback, type Feedback } from '../../lib/data';
+import { sendFeedback, type Feedback, type FeedbackResult } from '../../lib/data';
 import { storage } from '../../lib/storage';
 
 const ROLES: Feedback['role'][] = ['farmer', 'resident', 'visitor', 'other'];
@@ -38,7 +38,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [willChange, setWillChange] = useState<Feedback['willChange']>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<'sent' | 'fail' | 'local' | 'needRating' | null>(null);
+  const [msg, setMsg] = useState<FeedbackResult | 'needRating' | null>(null);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -47,7 +47,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     const r = await sendFeedback({ role, rating, best, willChange, comment, lang });
     setBusy(false);
     setMsg(r);
-    if (r === 'sent') {
+    if (r === 'sent' || r === 'already') {
       storage.setJSON('feedback.v1', true);
       setRating(0);
       setBest(null);
@@ -59,6 +59,8 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const msgs = {
     sent: { key: 'fbThanks', tone: 'bg-good/10 text-good' },
     fail: { key: 'fbFail', tone: 'bg-bad/10 text-bad' },
+    already: { key: 'fbAlready', tone: 'bg-good/10 text-good' },
+    busy: { key: 'fbBusy', tone: 'bg-accent/15 text-ink' },
     local: { key: 'fbDemo', tone: 'bg-accent/15 text-ink' },
     needRating: { key: 'fbNeedRating', tone: 'bg-bad/10 text-bad' },
   } as const;

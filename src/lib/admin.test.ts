@@ -10,12 +10,13 @@ const row = (comment: string): FeedbackRow => ({
   will_change: 'yes',
   comment,
   lang: 'ar',
+  hidden: false,
 });
 
 describe('feedback CSV', () => {
   it('has a header and quotes fields, including commas and quotes', () => {
     const csv = feedbackCsv([row('good, but "slow"')]).split('\n');
-    expect(csv[0]).toBe('created_at,role,rating,best,will_change,comment,lang');
+    expect(csv[0]).toBe('created_at,role,rating,best,will_change,comment,lang,hidden');
     expect(csv[1]).toContain('"good, but ""slow"""');
   });
 

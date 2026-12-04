@@ -250,9 +250,12 @@ export interface Feedback {
   lang: 'en' | 'ar';
 }
 
-export async function sendFeedback(fb: Feedback): Promise<'sent' | 'fail' | 'local'> {
+export type FeedbackResult = 'sent' | 'already' | 'busy' | 'fail' | 'local';
+
+export async function sendFeedback(fb: Feedback): Promise<FeedbackResult> {
   if (!supabase) return 'local';
   const { error } = await supabase.from('feedback').insert({
+    device_id: deviceId(), // one response per phone (random id, not linked to a person)
     role: fb.role,
     rating: fb.rating,
     best: fb.best,
@@ -260,6 +263,8 @@ export async function sendFeedback(fb: Feedback): Promise<'sent' | 'fail' | 'loc
     comment: fb.comment.trim().slice(0, 500),
     lang: fb.lang,
   });
+  if (error?.code === '23505') return 'already'; // this phone already sent feedback
+  if (error?.code === '23514') return 'busy'; // hourly limit for everyone reached
   if (error) return 'fail';
   void refresh();
   return 'sent';
