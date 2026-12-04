@@ -9,7 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -110,7 +113,49 @@
       </div>
     </section>
 
-    <section id="panel-reports" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
+    <section id="panel-reports" class="panel">
+      <div class="reports">
+        <div class="card map-card">
+          <div class="map-tools">
+            <div class="seg" role="group">
+              <button type="button" class="seg-btn active" data-mode="pins" data-i18n="pins">Pins</button>
+              <button type="button" class="seg-btn" data-mode="heat" data-i18n="heatmap">Heatmap</button>
+            </div>
+            <select id="catFilter" aria-label="Filter"></select>
+            <span class="count" id="reportCount"></span>
+          </div>
+          <div id="map" class="map"></div>
+          <p class="map-note" id="mapNote"></p>
+        </div>
+
+        <form class="card report-form" id="reportForm" novalidate>
+          <h2 data-i18n="reportsTitle"></h2>
+          <p class="hint intro" data-i18n="reportsIntro"></p>
+
+          <label for="repCategory" data-i18n="category"></label>
+          <select id="repCategory" required></select>
+
+          <label data-i18n="location"></label>
+          <button type="button" class="ghost" id="locBtn" data-i18n="useMyLocation"></button>
+          <p class="hint" id="locStatus" data-i18n="tapMap"></p>
+
+          <label for="repDesc" data-i18n="description"></label>
+          <textarea id="repDesc" rows="3" maxlength="500"></textarea>
+          <p class="hint" data-i18n="descHint"></p>
+
+          <label for="repPhoto" data-i18n="photo"></label>
+          <input id="repPhoto" type="file" accept="image/*" capture="environment" />
+          <img id="photoPreview" class="photo-preview" alt="" hidden />
+          <p class="hint" data-i18n="photoHint"></p>
+
+          <input type="text" name="website" id="repWebsite" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+          <button type="submit" class="primary" id="repSubmit" data-i18n="submit"></button>
+          <p class="form-msg" id="repMsg" role="status"></p>
+          <p class="hint" id="queueNote"></p>
+        </form>
+      </div>
+    </section>
     <section id="panel-cleanups" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
     <section id="panel-coast" class="panel"><div class="card soon"><h2 data-i18n="soon"></h2><p data-i18n="soonText"></p></div></section>
   </main>

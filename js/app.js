@@ -3,12 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CROPS, cropById } from './crops.js';
 import { compare, atYear } from './model.js';
 import { t } from './i18n.js';
+import { store } from './store.js';
+import { setReportsLang, showReports } from './reports.js';
 
 // ---------- state ----------
-const store = {
-  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
-};
 const state = {
   lang: store.get('lang', 'en'),
   ECw: 6,
@@ -34,6 +32,7 @@ function applyLang() {
   const sel = $('crop');
   sel.innerHTML = CROPS.map((c) => `<option value="${c.id}">${c.name[state.lang]}</option>`).join('');
   sel.value = state.cropId;
+  setReportsLang(state.lang);
   updatePlayLabel();
   render();
 }
@@ -48,6 +47,8 @@ document.querySelectorAll('.tab').forEach((btn) => btn.addEventListener('click',
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${btn.dataset.tab}`));
   if (btn.dataset.tab === 'farm') resize();
+  if (btn.dataset.tab === 'reports') showReports();
+  store.set('tab', btn.dataset.tab);
 }));
 
 // ---------- inputs ----------
@@ -266,3 +267,5 @@ applyLang();
 recompute();
 resize();
 requestAnimationFrame(loop);
+const savedTab = document.querySelector(`.tab[data-tab="${store.get('tab', 'farm')}"]`);
+if (savedTab && savedTab.dataset.tab !== 'farm') savedTab.click();
