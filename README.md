@@ -55,4 +55,4 @@ docs/           model notes and backend setup
 
 ## Team
 - Abdul Hafeez Galib
-- _Second team member: name and role TBD_
+- Kadeejathul Kubra Galib
