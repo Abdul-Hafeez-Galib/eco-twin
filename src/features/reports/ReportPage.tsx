@@ -28,6 +28,8 @@ export default function ReportPage() {
   const [locMsg, setLocMsg] = useState<StringKey>('tapMap');
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoFail, setPhotoFail] = useState(false);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SubmitResult | 'noLocation' | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -35,8 +37,11 @@ export default function ReportPage() {
 
   const [geoFocus, setGeoFocus] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
   const linkFocus = useMemo(() => {
-    const at = params.get('at')?.split(',').map(Number);
-    return at && at.length === 2 && at.every(Number.isFinite) ? { lat: at[0]!, lng: at[1]!, zoom: 13 } : null;
+    // Links like #/report?at=23.65,53.70 come from outside, so accept only real points inside Al Dhafra.
+    const parts = params.get('at')?.split(',') ?? [];
+    if (parts.length !== 2 || parts.some((p) => p.trim() === '')) return null;
+    const [lat, lng] = parts.map(Number) as [number, number];
+    return Number.isFinite(lat) && Number.isFinite(lng) && inArea(lat, lng) ? { lat, lng, zoom: 13 } : null;
   }, [params]);
   const focus = geoFocus ?? linkFocus;
   const warnMsg = WARN_MSGS.has(locMsg);
@@ -49,13 +54,17 @@ export default function ReportPage() {
   const shown = useMemo(() => all.filter((r) => filter === 'all' || r.category === filter), [all, filter]);
   const sel = selected ? all.find((r) => r.id === selected) : null;
 
-  const pick = (lat: number, lng: number) => {
+  const pick = (rawLat: number, rawLng: number) => {
     setSelected(null);
+    // Check the rounded point: that is what is sent, and the database checks it again.
+    const lat = +rawLat.toFixed(5);
+    const lng = +rawLng.toFixed(5);
     if (!inArea(lat, lng)) {
+      setPicked(null); // never send an earlier pin by mistake
       setLocMsg('outsideArea');
       return;
     }
-    setPicked({ lat: +lat.toFixed(5), lng: +lng.toFixed(5) });
+    setPicked({ lat, lng });
     setLocMsg('locationSet');
     setResult(null);
   };
@@ -79,10 +88,16 @@ export default function ReportPage() {
 
   const onPhoto = async (file: File | undefined) => {
     if (!file) return;
+    setPhotoBusy(true);
+    setPhotoFail(false);
     try {
       setPhoto(await preparePhoto(file));
     } catch {
       setPhoto(null);
+      setPhotoFail(true); // for example a HEIC file the browser can't open
+      if (fileRef.current) fileRef.current.value = '';
+    } finally {
+      setPhotoBusy(false);
     }
   };
 
@@ -268,10 +283,12 @@ export default function ReportPage() {
                   {t('photo')}
                 </label>
               )}
+              {photoBusy && <p className="hint font-semibold" role="status">{t('photoPreparing')}</p>}
+              {photoFail && <p className="hint font-semibold text-bad" role="alert">{t('photoFail')}</p>}
               <p className="hint">{t('photoHint')}</p>
             </div>
 
-            <button type="submit" disabled={sending} className="btn-primary mt-6 w-full text-base">
+            <button type="submit" disabled={sending || photoBusy} className="btn-primary mt-6 w-full text-base">
               <Send className="size-4 rtl:-scale-x-100" />
               {sending ? t('sending') : t('submit')}
             </button>

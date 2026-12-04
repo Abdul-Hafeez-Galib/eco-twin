@@ -9,6 +9,7 @@ import { go, linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
 import { shareCard } from '../../lib/card';
 import { CATEGORY_COLORS, type Category, type Mission } from '../../lib/types';
+import { UAE_TZ } from '../../lib/time';
 import { Card, SectionTitle } from '../../components/ui';
 
 const catKey = (c: string) => `cat_${c}` as StringKey;
@@ -112,13 +113,15 @@ export default function CleanupsPage() {
             <ul className="space-y-3">
               {upcoming.map((m) => {
                 const joined = data.joined.includes(m.id);
+                // The database only accepts joins before the start time.
+                const started = Date.parse(m.startsAt) <= now.getTime();
                 return (
                   <li key={m.id}>
                     <Card className="p-4">
                       <div className="flex gap-3">
                         <div className="grid w-14 shrink-0 place-items-center rounded-xl bg-brand-soft py-2 text-center text-brand">
-                          <span className="text-xl font-extrabold leading-none">{new Date(m.startsAt).toLocaleDateString(lang === 'ar' ? 'ar-AE' : 'en-GB', { day: 'numeric' })}</span>
-                          <span className="text-[11px] font-semibold">{new Date(m.startsAt).toLocaleDateString(lang === 'ar' ? 'ar-AE' : 'en-GB', { month: 'short' })}</span>
+                          <span className="text-xl font-extrabold leading-none">{new Date(m.startsAt).toLocaleDateString(lang === 'ar' ? 'ar-AE' : 'en-GB', { day: 'numeric', timeZone: UAE_TZ })}</span>
+                          <span className="text-[11px] font-semibold">{new Date(m.startsAt).toLocaleDateString(lang === 'ar' ? 'ar-AE' : 'en-GB', { month: 'short', timeZone: UAE_TZ })}</span>
                         </div>
                         <div className="min-w-0 flex-1">
                           <h3 className="font-bold leading-snug">{m.title[lang]}</h3>
@@ -132,9 +135,9 @@ export default function CleanupsPage() {
                         </div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="button" disabled={joined || busy === m.id} onClick={() => void onJoin(m)} className={joined ? 'btn-soft' : 'btn-primary'}>
+                        <button type="button" disabled={joined || started || busy === m.id} onClick={() => void onJoin(m)} className={joined || started ? 'btn-soft' : 'btn-primary'}>
                           {joined ? <CheckCircle2 className="size-4" /> : <UserPlus className="size-4" />}
-                          {joined ? t('joined') : t('join')}
+                          {joined ? t('joined') : started ? t('missionStarted') : t('join')}
                         </button>
                         <a href={mapsLink(m)} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                           <Navigation className="size-4" /> {t('directions')}

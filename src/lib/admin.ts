@@ -71,13 +71,16 @@ export async function isModerator(): Promise<boolean> {
 }
 
 export async function listReports(): Promise<AdminReport[]> {
-  const { data, error } = await need()
-    .from('reports')
-    .select('id,created_at,lat,lng,category,description,photo_path,status,cleanup_status')
-    .order('created_at', { ascending: false })
-    .limit(500);
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
+  const cols = 'id,created_at,lat,lng,category,description,photo_path,status,cleanup_status';
+  // Every pending report (so none drop out of the review queue), plus the latest 500 reviewed ones.
+  const [pending, reviewed] = await Promise.all([
+    need().from('reports').select(cols).eq('status', 'pending').order('created_at', { ascending: false }).limit(5000),
+    need().from('reports').select(cols).neq('status', 'pending').order('created_at', { ascending: false }).limit(500),
+  ]);
+  if (pending.error) throw pending.error;
+  if (reviewed.error) throw reviewed.error;
+  const data = [...(pending.data ?? []), ...(reviewed.data ?? [])];
+  return data.map((r) => ({
     id: r.id as string,
     createdAt: r.created_at as string,
     lat: r.lat as number,
@@ -152,6 +155,6 @@ export function feedbackCsv(rows: FeedbackRow[]): string {
   const cols: (keyof FeedbackRow)[] = ['created_at', 'role', 'rating', 'best', 'will_change', 'comment', 'lang'];
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   // A leading apostrophe stops spreadsheet apps treating a comment like "=..." as a formula.
-  const safe = (v: unknown) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? `'${v}` : v);
+  const safe = (v: unknown) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
   return [cols.join(','), ...rows.map((r) => cols.map((c) => q(safe(r[c]))).join(','))].join('\n');
 }

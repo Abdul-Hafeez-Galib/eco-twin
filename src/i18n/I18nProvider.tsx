@@ -3,6 +3,8 @@ import { I18nContext, type I18n, type Vars } from './useI18n';
 import { STRINGS, type Lang, type StringKey } from './strings';
 import { storage } from '../lib/storage';
 
+import { UAE_TZ } from '../lib/time';
+
 const LOCALE: Record<Lang, string> = { en: 'en-GB', ar: 'ar-AE' };
 
 function initialLang(): Lang {
@@ -40,8 +42,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return '';
       return d.toLocaleString(locale, withTime
-        ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
-        : { day: 'numeric', month: 'short', year: 'numeric' });
+        ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: UAE_TZ }
+        : { day: 'numeric', month: 'short', year: 'numeric', timeZone: UAE_TZ });
     };
     return { lang, dir, setLang, t, num, date };
   }, [lang, dir, setLang]);

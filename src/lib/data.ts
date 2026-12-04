@@ -119,7 +119,10 @@ export function refresh(): Promise<void> {
         joins: counts.get(x.id) ?? 0,
       }));
       const approved = new Set(reports.map((x) => x.id));
-      const mine = state.mine.filter((x) => !approved.has(x.id));
+      // Hide own reports once approved, and stop showing old ones that were never approved (hidden by a moderator).
+      const queued = new Set(state.queue.map((x) => x.id));
+      const cutoff = Date.now() - 14 * 86_400_000;
+      const mine = state.mine.filter((x) => !approved.has(x.id) && (queued.has(x.id) || Date.parse(x.createdAt) > cutoff));
       const loadedAt = new Date().toISOString();
       storage.setJSON(K.cache, { reports, missions, loadedAt });
       storage.setJSON(K.mine, mine);
@@ -174,17 +177,29 @@ export function flushQueue(): Promise<void> {
   if (!supabase || !state.online || !state.queue.length) return Promise.resolve();
   if (flushing) return flushing;
   flushing = (async () => {
-    for (const q of [...state.queue]) {
+    // Keep going until the queue is empty: reports added while a flush runs are sent in the same run.
+    const tried = new Set<string>();
+    for (;;) {
+      const q = state.queue.find((x) => !tried.has(x.id));
+      if (!q) break;
+      tried.add(q.id);
       let result: 'sent' | 'retry' | 'drop';
       try {
         result = await send(q);
       } catch {
         result = 'retry';
       }
-      if (result === 'retry') break;
+      if (result === 'retry') break; // network or server trouble: try again later
       const queue = state.queue.filter((x) => x.id !== q.id);
       storage.setJSON(K.queue, queue);
-      set({ queue });
+      if (result === 'drop') {
+        // Rejected by a database rule (for example outside Al Dhafra): stop showing it as waiting.
+        const mine = state.mine.filter((x) => x.id !== q.id);
+        storage.setJSON(K.mine, mine.map((m) => ({ ...m, photoUrl: null })));
+        set({ queue, mine });
+      } else {
+        set({ queue });
+      }
     }
   })().finally(() => {
     flushing = null;
@@ -196,7 +211,10 @@ export type SubmitResult = 'sent' | 'queued' | 'local';
 
 export async function submitReport(q: QueuedReport): Promise<SubmitResult> {
   const queue = [...state.queue, q];
-  if (!storage.setJSON(K.queue, queue)) storage.setJSON(K.queue, [...state.queue, { ...q, photo: null }]); // storage full: drop photo
+  if (!storage.setJSON(K.queue, queue)) {
+    // Storage full (usually photos waiting to be sent): keep every report, drop the waiting photos.
+    storage.setJSON(K.queue, queue.map((x) => ({ ...x, photo: null })));
+  }
   const mineItem: Report = { ...q, photoUrl: q.photo, cleanupStatus: 'open', pending: true };
   const mine = [...state.mine, mineItem];
   storage.setJSON(K.mine, mine.map((m) => ({ ...m, photoUrl: null }))); // don't keep photos twice
@@ -254,4 +272,9 @@ if (typeof window !== 'undefined') {
     void flushQueue().then(refresh);
   });
   window.addEventListener('offline', () => set({ online: false }));
+  // A send that failed while online (server busy, weak signal) is tried again every minute and on return to the app.
+  window.setInterval(() => void flushQueue(), 60_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void flushQueue();
+  });
 }

@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </a>
 
-          <nav className="ms-6 hidden gap-1 md:flex" aria-label="Main">
+          <nav className="ms-6 hidden gap-1 md:flex" aria-label={t('mainNav')}>
             {NAV.map(({ tab: id, label, Icon }) => (
               <a
                 key={id}
@@ -99,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">{children}</main>
 
       <nav
-        aria-label="Main"
+        aria-label={t('mainNav')}
         className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <div className="grid grid-cols-4">

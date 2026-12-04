@@ -64,6 +64,9 @@ It replaces the old rectangle with Al Dhafra's real outline from OpenStreetMap (
 database itself refuses public reports from outside the region (for example Abu Dhabi city, Saudi Arabia or Qatar).
 The same outline is in `src/lib/area.ts`; if you change one, change the other.
 
+Then run [`supabase/migrations/0005_report_dates.sql`](../supabase/migrations/0005_report_dates.sql): a report's date must be
+within the last 30 days (offline reports) and not in the future, so nobody can pin a report to the top of the lists.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).

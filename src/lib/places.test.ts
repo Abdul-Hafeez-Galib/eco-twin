@@ -42,5 +42,7 @@ describe('reporting area', () => {
     expect(inArea(24.9, 51.5)).toBe(false); // Qatar
     expect(inArea(23.1, 54.6)).toBe(true); // south-east Al Dhafra desert, outside the old rectangle
     expect(inArea(24.29, 53.27)).toBe(true); // Marawah island
+    expect(inArea(NaN, NaN)).toBe(false);
+    expect(inArea(0, 0)).toBe(false); // a broken link like ?at=, must not count as inside
   });
 });

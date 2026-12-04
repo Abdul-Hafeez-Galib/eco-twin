@@ -40,10 +40,11 @@ export default function AdminPage() {
     return onAuthChange(setSession);
   }, []);
 
+  const userId = session?.user.id ?? null;
   useEffect(() => {
     setMod(null);
-    if (session) void isModerator().then(setMod);
-  }, [session]);
+    if (userId) void isModerator().then(setMod);
+  }, [userId]);
 
   return (
     <div>
@@ -120,8 +121,8 @@ function Dashboard() {
   }, [load]);
 
   const after = async (ok: boolean) => {
-    if (!ok) setError(true);
     await load();
+    if (!ok) setError(true); // after load(), so a successful reload doesn't hide the failure
     void refreshPublic();
   };
 
@@ -250,7 +251,7 @@ function Missions({ missions, reports, after }: { missions: AdminMission[]; repo
     e.preventDefault();
     const lat = Number(f.lat);
     const lng = Number(f.lng);
-    if (!f.titleEn.trim() || !f.titleAr.trim() || !f.when || !Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat, lng)) {
+    if (!f.titleEn.trim() || !f.titleAr.trim() || !f.when || !Number.isFinite(lat) || !Number.isFinite(lng) || !inArea(lat, lng) || new Date(toUaeIso(f.when)).getTime() <= Date.now()) {
       setMsg('missionInvalid');
       return;
     }

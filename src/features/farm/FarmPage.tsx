@@ -65,7 +65,8 @@ export default function FarmPage() {
 
   const crop = cropById(inputs.cropId);
   const soilRaw = inputs.soil.trim() === '' ? null : Number(inputs.soil);
-  const soilNum = soilRaw != null && Number.isFinite(soilRaw) ? clamp(soilRaw, 0, 40) : null;
+  // Negative or non-numbers are ignored (the model then starts from the water's salinity); very high values are capped.
+  const soilNum = soilRaw != null && Number.isFinite(soilRaw) && soilRaw >= 0 ? Math.min(soilRaw, 40) : null;
   const ecw = inputs.blend ? blendEC(inputs.ecw, inputs.ec2, inputs.share / 100) : inputs.ecw;
   const result = useMemo(
     () => compare({ ECw: ecw, crop, currentLF: inputs.lf, startECe: soilNum != null && Number.isFinite(soilNum) ? soilNum : null }),
@@ -145,8 +146,10 @@ export default function FarmPage() {
   const extraAdvice = [
     ...(!result.alreadyOk && result.feasible ? [t('adviceDrainage')] : []),
     ...(!result.alreadyOk && blendNeed !== 0
-      ? [blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 100) })]
+      ? [blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 20) * 5 })]
       : []),
+    // Mixing in water that is saltier than the main water only adds salt.
+    ...(inputs.blend && blendNeed === 0 && inputs.ec2 > inputs.ecw && inputs.share > 0 ? [t('adviceBlendWorse')] : []),
   ];
 
   return (
@@ -298,7 +301,7 @@ export default function FarmPage() {
               step={0.1}
               value={inputs.soil}
               onChange={(e) => update({ soil: e.target.value })}
-              placeholder={num(inputs.ecw, 1)}
+              placeholder={num(ecw, 1)}
               className="w-full bg-transparent px-3 py-2.5 text-base tabular-nums focus:outline-none"
             />
             <span className="text-xs text-muted">{unit}</span>

@@ -22,4 +22,10 @@ describe('feedback CSV', () => {
   it('stops comments from running as spreadsheet formulas', () => {
     expect(feedbackCsv([row('=HYPERLINK("x")')])).toContain(`"'=HYPERLINK(""x"")"`);
   });
+
+  it('also guards formulas hidden behind a tab or carriage return', () => {
+    expect(feedbackCsv([row('\t=1+1')])).toContain(`"'\t=1+1"`);
+    expect(feedbackCsv([row('\r=1+1')])).toContain(`"'\r=1+1"`);
+    expect(feedbackCsv([row('fine')])).toContain('"fine"');
+  });
 });

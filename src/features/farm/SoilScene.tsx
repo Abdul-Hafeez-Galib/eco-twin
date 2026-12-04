@@ -191,6 +191,7 @@ export function SoilScene({ current, recommended, cropId, rtl, labels, ariaLabel
           (Array.isArray(m) ? m : [m]).forEach((x) => x.dispose());
         }
       });
+      renderer.forceContextLoss(); // phones allow only a few live 3D contexts; free this one now
       renderer.dispose();
       renderer.domElement.remove();
       engine.current = null;
