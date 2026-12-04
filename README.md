@@ -5,15 +5,18 @@ It installs on a phone like an app and works with weak or no signal.
 
 **Live app:** https://eco-twin-aldhafra.vercel.app (open on a phone and choose "Add to Home Screen" to install)
 
+**Judges:** start with [docs/JUDGES.md](docs/JUDGES.md), a 2-minute tour and the evidence for each criterion.
+
 Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 
 ## Features
 | Feature | What it does |
 |---|---|
-| **Farm salinity simulator** | Enter irrigation water salinity (EC) and crop. A 3D soil view shows predicted root-zone salt over 5 years, current vs recommended watering, with yield effect and extra water needed. Mix in a second water source (e.g. desalinated) and see the smallest share that keeps salt under the crop's limit. Converts TDS lab results to EC. Shareable result image. |
+| **Farm salinity simulator** | Enter irrigation water salinity (EC) and crop. A 3D soil view shows predicted root-zone salt over 5 years, current vs recommended watering, with yield effect and extra water needed. Mix in a second water source (e.g. desalinated) and see the smallest share that keeps salt under the crop's limit. Converts TDS lab results to EC. Shareable result image. Printable one-page report. 3-step welcome on the first visit. |
 | **Citizen reports** | Report litter, dumping, spills, off-road damage and more, with a photo and map location. Map with pins and heatmap. Reports are moderated before they appear. |
 | **Clean-ups** | Approved reports group into hotspots. Planned clean-up missions people can join, with directions and WhatsApp sharing. Weekly summary, shareable as an image. |
 | **Tester feedback** | Anonymous in-app feedback (role, rating, most useful part, whether it changes what people do). Only the count and average are public. |
+| **Moderation** | Team members sign in at `#/admin` to approve reports, mark areas cleaned, publish clean-ups and export feedback. The public never needs an account. |
 | **Coast & desert** | Practical guidance for driving, camping and going to sea, linked to reporting. |
 | **Built for everyone** | Full Arabic and English (right-to-left layout, map labels in the chosen language), mobile-first, offline queue, installable (PWA), dark mode, keyboard and screen-reader friendly. |
 

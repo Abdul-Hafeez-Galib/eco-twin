@@ -17,15 +17,59 @@ export interface YearState {
   yield: number;
 }
 
-/** Long-term average root-zone ECe for water salinity ECw and leaching fraction LF (Rhoades 1974). */
-export function equilibriumECe(ECw: number, LF: number): number {
-  return (ECw * (1 + LF)) / (5 * LF);
+/**
+ * FAO 29 Table 3 (Ayers & Westcot 1985, also FAO 61 Annex 4 Table A4.1): concentration factor X for predicting
+ * long-term average root-zone salinity, ECe = ECw × X, at each leaching fraction (40-30-20-10 water uptake).
+ */
+export const FAO_TABLE_3: readonly (readonly [lf: number, x: number])[] = [
+  [0.05, 3.2],
+  [0.1, 2.1],
+  [0.15, 1.6],
+  [0.2, 1.3],
+  [0.25, 1.2],
+  [0.3, 1.0],
+  [0.4, 0.9],
+  [0.5, 0.8],
+  [0.6, 0.7],
+  [0.7, 0.6],
+  [0.8, 0.6],
+];
+
+/** Concentration factor X for any leaching fraction: linear between Table 3 rows, held at the table's ends. */
+export function concentrationFactor(LF: number): number {
+  const t = FAO_TABLE_3;
+  if (LF <= t[0]![0]) return t[0]![1];
+  for (let i = 1; i < t.length; i++) {
+    const [l1, x1] = t[i]!;
+    if (LF <= l1) {
+      const [l0, x0] = t[i - 1]!;
+      return x0 + ((x1 - x0) * (LF - l0)) / (l1 - l0);
+    }
+  }
+  return t[t.length - 1]![1];
 }
 
-/** Leaching fraction that keeps root-zone ECe at threshold `a` (FAO 29). Null if impossible. */
+/** Long-term average root-zone ECe for water salinity ECw and leaching fraction LF (FAO 29, eq. 8 with Table 3). */
+export function equilibriumECe(ECw: number, LF: number): number {
+  return ECw * concentrationFactor(LF);
+}
+
+/**
+ * Leaching fraction at which FAO 29 Table 3 predicts root-zone ECe equal to the crop threshold `a`.
+ * Returns the table's smallest value (0.05) when even that is enough, and null when more than MAX_LF is needed.
+ */
 export function leachingRequirement(ECw: number, a: number): number | null {
-  const d = 5 * a - ECw;
-  return d <= 0 ? null : ECw / d;
+  if (ECw <= 0) return FAO_TABLE_3[0]![0];
+  const x = a / ECw; // the concentration factor we can afford
+  const t = FAO_TABLE_3;
+  if (x >= t[0]![1]) return t[0]![0];
+  if (x < concentrationFactor(MAX_LF)) return null;
+  for (let i = 1; i < t.length; i++) {
+    const [l1, x1] = t[i]!;
+    const [l0, x0] = t[i - 1]!;
+    if (x >= x1) return l0 + ((l1 - l0) * (x0 - x)) / (x0 - x1);
+  }
+  return null;
 }
 
 /** Relative yield (%) at a given root-zone ECe (Maas & Hoffman 1977). */
@@ -95,7 +139,7 @@ export function atYear(series: YearState[], t: number): YearState {
   };
 }
 
-/** Salinity of two waters mixed, `share` (0-1) of the second (FAO 29: blending is close to a weighted average). */
+/** Salinity of two waters mixed, `share` (0-1) of the second (FAO 29 treats a blend as a weighted average; see its Example 5). */
 export function blendEC(ec1: number, ec2: number, share: number): number {
   const f = Math.min(1, Math.max(0, share));
   return ec1 * (1 - f) + ec2 * f;
@@ -106,7 +150,7 @@ export function blendEC(ec1: number, ec2: number, share: number): number {
  * with the current leaching fraction. 0 if no blending is needed, null if even pure second water is too salty.
  */
 export function minBlendShare(ec1: number, ec2: number, a: number, LF: number): number | null {
-  const target = (5 * a * LF) / (1 + LF); // the water EC whose equilibrium ECe equals a
+  const target = a / concentrationFactor(LF); // the water EC whose long-term ECe equals a
   if (ec1 <= target) return 0;
   if (ec2 >= target) return null;
   return (ec1 - target) / (ec1 - ec2);

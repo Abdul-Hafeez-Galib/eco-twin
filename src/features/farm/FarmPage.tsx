@@ -81,10 +81,18 @@ export default function FarmPage() {
   const whole = Math.floor(year + 1e-6);
   const unit = t('dsm');
 
+  const end0 = { cur: result.current.at(-1)!, rec: result.recommended.at(-1)! };
   const advice = result.alreadyOk
     ? { tone: 'good' as const, Icon: CheckCircle2, text: t('adviceOk') }
     : !result.feasible
-      ? { tone: 'bad' as const, Icon: AlertTriangle, text: t('adviceNo') }
+      ? {
+          tone: 'bad' as const,
+          Icon: AlertTriangle,
+          text:
+            end0.rec.yield - end0.cur.yield < 1
+              ? t('adviceNoShort')
+              : t('adviceNo', { pct: Math.round(result.extraWaterPct), cur: `${num(end0.cur.yield)}%`, rec: `${num(end0.rec.yield)}%` }),
+        }
       : { tone: 'brand' as const, Icon: Droplets, text: t('adviceMore', { pct: Math.round(result.extraWaterPct), lf: Math.round(result.recommendedLF * 100) }) };
 
   const end = { cur: result.current.at(-1)!, rec: result.recommended.at(-1)! };

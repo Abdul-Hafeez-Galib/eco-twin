@@ -1,69 +1,113 @@
 # Salt model: formulas, assumptions, sources
 
-The farm simulator uses a simplified, transparent salt-balance model from established irrigation science.
-It is an **estimate**, not a measurement. Every formula and assumption is listed here so anyone can check it.
+The farm simulator uses a simplified, transparent salt-balance model from FAO Irrigation and Drainage Paper 29
+(the standard reference for irrigation water quality). It **predicts and informs**; it is not a measurement.
+Every formula, assumption and source is listed here so anyone can check it. Code: `src/lib/model.ts`,
+tests: `src/lib/model.test.ts`.
 
 ## Inputs
 | Input | Unit | Meaning |
 |---|---|---|
 | `ECw` | dS/m | Salinity (electrical conductivity) of the irrigation water |
 | crop | - | Picks the crop's salt-tolerance values (see `src/lib/crops.ts`) |
-| current leaching fraction `LF` | 0-1 | Share of applied water that drains below the roots. Low = 5%, medium = 10%, high = 20% |
+| current leaching fraction `LF` | 0-1 | Share of applied water that drains below the roots. Little = 5%, some = 10%, a lot = 20% |
 | starting soil salinity `ECe0` | dS/m | Soil saturation-extract EC now. If unknown, the app assumes `ECe0 = ECw` |
+| second water (optional) | dS/m, % | EC of a better water source and the share mixed in |
 
 ## Formulas
-1. **Long-term (equilibrium) root-zone salinity** for a given leaching fraction (Rhoades 1974, as used in
-   FAO 29):
+1. **Long-term root-zone salinity** (FAO 29, equation 8 with Table 3):
 
-   `ECe_eq = ECw × (1 + LF) / (5 × LF)`
+   `ECe = ECw × X(LF)`
 
-2. **Leaching requirement**: the leaching fraction that keeps average root-zone salinity at the crop's
-   threshold `a` (FAO 29, Ayers & Westcot 1985, eq. 7):
+   `X` is FAO 29's concentration factor for a 40-30-20-10 root water-uptake pattern. Between table rows the app
+   interpolates linearly; outside the table it holds the end values.
 
-   `LR = ECw / (5 × a − ECw)`
+   | LF | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 | 0.70 | 0.80 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|
+   | X | 3.2 | 2.1 | 1.6 | 1.3 | 1.2 | 1.0 | 0.9 | 0.8 | 0.7 | 0.6 | 0.6 |
 
-   If `5 × a ≤ ECw`, or `LR > 0.5`, the water is too salty for this crop under leaching alone.
+2. **Leaching requirement**: the leaching fraction at which formula 1 gives `ECe` equal to the crop threshold `a`
+   (Table 3 solved for LF). If that needs more than 50% leaching, the app says leaching alone can't reach full
+   yield. FAO 29 also gives a direct equation, `LR = ECw / (5a − ECw)` (Rhoades 1974); we use the table for both
+   steps so the prediction and the recommendation always agree.
 
-3. **Relative yield** (Maas & Hoffman 1977, FAO 29 Table 4):
+3. **Relative yield** (Maas & Hoffman 1977):
 
    `Yield % = 100 − b × (ECe − a)` when `ECe > a`, else 100 (minimum 0)
 
 4. **Year-by-year change** (app assumption, see below):
 
-   `ECe(year + 1) = ECe(year) + k × (ECe_eq − ECe(year))`, with `k = 0.5`
+   `ECe(year + 1) = ECe(year) + k × (ECe_longterm − ECe(year))`, with `k = 0.5`
 
 5. **Extra water** for the recommendation, relative to current practice:
 
    `extra = (1 − LF_current) / (1 − LF_recommended) − 1`
 
-6. **Blending two waters** (FAO 29 treats the salinity of a mix as close to a weighted average):
+6. **Blending two waters** (FAO 29 treats a blend as a weighted average; see its Example 5):
 
    `ECw_mix = ECw1 × (1 − f) + ECw2 × f`, where `f` is the share of the second water
 
-7. **Smallest share of the second water** that keeps root-zone salt at the crop threshold `a` with the current
-   leaching fraction (from formula 1, solved for ECw):
-
-   `ECw_target = 5 × a × LF / (1 + LF)`, then `f = (ECw1 − ECw_target) / (ECw1 − ECw2)`
+7. **Smallest share of the second water** that keeps root-zone salt at the crop threshold with the current
+   leaching fraction: `ECw_target = a / X(LF)`, then `f = (ECw1 − ECw_target) / (ECw1 − ECw2)`
 
 8. **Unit help**: a test report that gives total dissolved solids converts with `EC (dS/m) ≈ TDS (mg/L) / 640`
    (FAO 29). An EC in µS/cm is divided by 1000.
+
+## Crop values
+| Crop | Threshold `a` (dS/m) | Slope `b` (% per dS/m) |
+|---|---|---|
+| Date palm | 4.0 | 3.6 |
+| Barley (forage) | 6.0 | 7.1 |
+| Alfalfa | 2.0 | 7.3 |
+| Tomato | 2.5 | 9.9 |
+| Cucumber | 2.5 | 13.0 |
+
+Thresholds as in FAO 29 Table 4; slopes from Maas & Hoffman (1977). All ten values match Maas & Grattan (1999)
+as tabulated in FAO Irrigation and Drainage Paper 61, Annex 1.
+
+**Caveat for date palm.** A six-year lysimeter study (Tripler et al. 2011) found date palm considerably less
+salt-tolerant than these standard values suggest, and Khalas and Shahlah palms at ICBA lost more yield than
+the model predicts (see the validation log). For those cultivars, treat the app's yield as optimistic.
 
 ## Assumptions (to validate)
 - `k = 0.5` per year: soil moves halfway to its long-term level each year. This sets how fast the
   animation changes, and is the main value to check against measured field data.
 - The 4 depth layers in the 3D view use a fixed shape (0.6, 0.85, 1.15, 1.4 × the average), meaning salt
   increases with depth under leaching. This is for illustration; the numbers shown are the root-zone average.
-- Rainfall, soil type, drainage limits and irrigation method are not modelled.
-
-## Sources
-- Ayers, R.S. & Westcot, D.W. (1985). *Water quality for agriculture.* FAO Irrigation and Drainage Paper
-  29 Rev. 1. FAO, Rome.
-- Maas, E.V. & Hoffman, G.J. (1977). Crop salt tolerance: current assessment. *Journal of the Irrigation and
-  Drainage Division, ASCE*, 103(IR2), 115-134.
-- Rhoades, J.D. (1974). Drainage for salinity control. In: *Drainage for Agriculture*, Agronomy Monograph 17.
+- Rainfall, soil texture, gypsum, drainage limits and irrigation method are not modelled. FAO notes plants in
+  gypsum-rich soils tolerate about 2 dS/m more than the table values.
 
 ## Validation log
-_TBD: compare predictions against measured values from published field studies, one row per case._
+Checks against published numbers. All are automated in `src/lib/model.test.ts`, so they run on every change.
 
-| Study | ECw | Crop | Measured ECe | Predicted ECe | Difference |
-|---|---|---|---|---|---|
+| # | Case | Published result | Eco Twin | Difference |
+|---|---|---|---|---|
+| 1 | FAO 29 Example 2: ECw 1.0 dS/m, LF 0.15 | ECe 1.6 dS/m | 1.6 dS/m | 0 (same method) |
+| 2 | FAO 29 Example 5 (blending): 44% well water at 3.6 dS/m with canal water at 0.23 dS/m | blend ≤ 1.7 dS/m | 1.71 dS/m | within rounding |
+| 3 | Lulu date palm, ICBA Dubai (Al-Muaini et al. 2019): water 5 vs 15 dS/m; applied 86 vs 56 kL per tree, tree use 51.1 vs 36.8 kL, so apparent LF 0.41 vs 0.34 | yield 45.9 vs 67.5 kg per tree = **68%** | predicted ECe 4.5 vs 14.4 dS/m, yield ratio **64%** | −4 points |
+| 4 | Same study, Khalas and Shahlah palms (Al-Muaini et al. 2019b) | 48% and 46% | 64% (one value for all date palms) | model optimistic by 16–18 points |
+
+Notes on case 3: the paper reports yield, not absolute soil ECe, so this tests the full chain (leaching →
+salt → yield). Apparent LF is an upper bound, because soil evaporation is not in the tree water-use figure.
+With the older direct formula (`ECw(1+LF)/(5LF)`) the same case gives 72%, so switching to FAO's Table 3
+brought the prediction closer for Lulu and further for the less tolerant cultivars.
+
+Still wanted: a Gulf field study reporting water EC, leaching and measured soil ECe together. The best
+candidate is Al-Busaidi et al. (2012), barley under saline irrigation in Oman (ECw 3/6/9 dS/m × LF 0-0.25).
+
+## Sources
+- Ayers, R.S. & Westcot, D.W. (1985). *Water quality for agriculture.* FAO Irrigation and Drainage Paper 29
+  Rev. 1. FAO, Rome. Section 2.2 and Table 3: https://www.fao.org/4/T0234E/T0234E02.htm
+- Maas, E.V. & Hoffman, G.J. (1977). Crop salt tolerance: current assessment. *Journal of the Irrigation and
+  Drainage Division, ASCE*, 103(IR2), 115-134.
+- Maas, E.V. & Grattan, S.R. (1999), as tabulated in FAO Irrigation and Drainage Paper 61 (2002), Annex 1:
+  https://www.fao.org/4/Y4263E/y4263e0e.htm
+- Rhoades, J.D. (1974). Drainage for salinity control. In: *Drainage for Agriculture*, Agronomy Monograph 17.
+- Al-Muaini, A. et al. (2019). Irrigation management with saline groundwater of a date palm cultivar in the
+  hyper-arid United Arab Emirates. *Agricultural Water Management* 211:123-131.
+  https://doi.org/10.1016/j.agwat.2018.09.042
+- Al-Muaini, A. et al. (2019b). *Agricultural Water Management* 222. https://doi.org/10.1016/j.agwat.2019.05.022
+- Tripler, E., Shani, U., Mualem, Y. & Ben-Gal, A. (2011). *Agricultural Water Management* 99(1):128-134.
+  https://doi.org/10.1016/j.agwat.2011.06.010
+- Al-Busaidi, A. et al. (2012). Estimating leaching requirements for barley growth under saline irrigation.
+  *Journal of Agricultural and Marine Sciences* 17(1):1-8. https://jams.squ.edu.om/home/vol17/iss1/2/
