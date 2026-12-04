@@ -36,6 +36,11 @@ describe('reporting area', () => {
   it('covers every Al Dhafra town we name, and leaves out Abu Dhabi city', async () => {
     const { PLACES } = await import('./places');
     for (const p of PLACES) expect(inArea(p.lat, p.lng), p.name.en).toBe(true);
-    expect(inArea(24.45, 54.37)).toBe(false);
+    expect(inArea(24.45, 54.37)).toBe(false); // Abu Dhabi city
+    expect(inArea(24.35, 54.5)).toBe(false); // Mussafah
+    expect(inArea(23.5, 51.8)).toBe(false); // Saudi Arabia, inside the old rectangle
+    expect(inArea(24.9, 51.5)).toBe(false); // Qatar
+    expect(inArea(23.1, 54.6)).toBe(true); // south-east Al Dhafra desert, outside the old rectangle
+    expect(inArea(24.29, 53.27)).toBe(true); // Marawah island
   });
 });

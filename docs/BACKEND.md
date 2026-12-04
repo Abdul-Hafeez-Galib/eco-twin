@@ -58,6 +58,12 @@ download for the submission). Moderators cannot delete anything from the app.
 Recommended: **Authentication → Sign In / Providers → turn off "Allow new users to sign up"**. Signing up never
 gives moderator rights (only the owner adds rows to `moderators`), but there is no reason to allow it.
 
+## 8. Reporting area (Al Dhafra's real boundary)
+Run [`supabase/migrations/0004_al_dhafra_boundary.sql`](../supabase/migrations/0004_al_dhafra_boundary.sql) once.
+It replaces the old rectangle with Al Dhafra's real outline from OpenStreetMap (relation 13249274, ODbL), so the
+database itself refuses public reports from outside the region (for example Abu Dhabi city, Saudi Arabia or Qatar).
+The same outline is in `src/lib/area.ts`; if you change one, change the other.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).

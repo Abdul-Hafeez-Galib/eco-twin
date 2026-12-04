@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { YearState } from '../../lib/model';
+import { makePlant, type Plant } from './plants';
 
 interface Props {
   current: YearState;
   recommended: YearState;
-  kind: 'palm' | 'field';
+  cropId: string;
   rtl: boolean;
   labels: { current: string; recommended: string };
   ariaLabel: string;
@@ -20,8 +21,6 @@ const GAP_X = 1.65;
 const SOIL = new THREE.Color(0x8b5a2b);
 const MID = new THREE.Color(0xc9a67a);
 const SALT = new THREE.Color(0xf4f1ea);
-const GREEN = new THREE.Color(0x3f8f4f);
-const DRY = new THREE.Color(0xb59a52);
 
 function saltColor(ece: number, out: THREE.Color) {
   const x = Math.min(1, Math.max(0, ece / 20));
@@ -37,44 +36,10 @@ function rng(seed: number) {
 interface Column {
   group: THREE.Group;
   layers: { mesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; crystals: THREE.InstancedMesh }[];
-  plant: THREE.Group;
-  leafMat: THREE.MeshStandardMaterial;
+  plant: Plant;
 }
 
-function makePlant(kind: 'palm' | 'field', leafMat: THREE.MeshStandardMaterial): THREE.Group {
-  const g = new THREE.Group();
-  if (kind === 'palm') {
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09, 0.14, 1.3, 12),
-      new THREE.MeshStandardMaterial({ color: 0x7a5533, roughness: 0.9 }),
-    );
-    trunk.position.y = 0.65;
-    g.add(trunk);
-    for (let k = 0; k < 8; k++) {
-      const pivot = new THREE.Group();
-      pivot.position.y = 1.3;
-      pivot.rotation.y = (k / 8) * Math.PI * 2;
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.0, 6), leafMat);
-      leaf.position.x = 0.45;
-      leaf.rotation.z = Math.PI / 2.4;
-      pivot.add(leaf);
-      g.add(pivot);
-    }
-  } else {
-    const r = rng(7);
-    for (let i = 0; i < 3; i++) {
-      for (let j = 0; j < 3; j++) {
-        const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + r() * 0.06, 0), leafMat);
-        bush.position.set((i - 1) * 0.6, 0.2, (j - 1) * 0.6);
-        bush.scale.y = 1.2;
-        g.add(bush);
-      }
-    }
-  }
-  return g;
-}
-
-function makeColumn(scene: THREE.Scene, kind: 'palm' | 'field', seed: number): Column {
+function makeColumn(scene: THREE.Scene, cropId: string, seed: number): Column {
   const group = new THREE.Group();
   const rand = rng(seed);
   const crystalGeo = new THREE.BoxGeometry(0.075, 0.075, 0.075);
@@ -111,13 +76,12 @@ function makeColumn(scene: THREE.Scene, kind: 'palm' | 'field', seed: number): C
   ground.position.y = TOP_Y;
   group.add(ground);
 
-  const leafMat = new THREE.MeshStandardMaterial({ color: GREEN.clone(), roughness: 0.7 });
-  const plant = makePlant(kind, leafMat);
-  plant.position.y = TOP_Y + 0.02;
-  group.add(plant);
+  const plant = makePlant(cropId);
+  plant.group.position.y = TOP_Y + 0.02;
+  group.add(plant.group);
 
   scene.add(group);
-  return { group, layers, plant, leafMat };
+  return { group, layers, plant };
 }
 
 function updateColumn(col: Column, s: YearState) {
@@ -127,12 +91,10 @@ function updateColumn(col: Column, s: YearState) {
     saltColor(ece, l.mesh.material.color);
     l.crystals.count = Math.round(Math.min(1, ece / 18) * MAX_CRYSTALS);
   });
-  const y = s.yield / 100;
-  col.plant.scale.setScalar(0.35 + 0.65 * y);
-  col.leafMat.color.copy(DRY).lerp(GREEN, y);
+  col.plant.update(Math.max(0, Math.min(1, s.yield / 100)));
 }
 
-export function SoilScene({ current, recommended, kind, rtl, labels, ariaLabel }: Props) {
+export function SoilScene({ current, recommended, cropId, rtl, labels, ariaLabel }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const labelCur = useRef<HTMLDivElement>(null);
   const labelRec = useRef<HTMLDivElement>(null);
@@ -159,7 +121,7 @@ export function SoilScene({ current, recommended, kind, rtl, labels, ariaLabel }
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
     camera.position.set(0, 3.6, 10);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.75, 0);
+    controls.target.set(0, 1.05, 0);
     controls.enableDamping = true;
     controls.enablePan = false;
     controls.enableZoom = false;
@@ -174,15 +136,15 @@ export function SoilScene({ current, recommended, kind, rtl, labels, ariaLabel }
 
     // In Arabic, "current" sits on the right so it is read first.
     const xCur = rtl ? GAP_X : -GAP_X;
-    const cur = makeColumn(scene, kind, 11);
-    const rec = makeColumn(scene, kind, 29);
+    const cur = makeColumn(scene, cropId, 11);
+    const rec = makeColumn(scene, cropId, 29);
     cur.group.position.x = xCur;
     rec.group.position.x = -xCur;
 
     const v = new THREE.Vector3();
     const place = (el: HTMLDivElement | null, x: number) => {
       if (!el) return;
-      v.set(x, TOP_Y + 2.15, 0).project(camera);
+      v.set(x, TOP_Y + (cropId === 'date_palm' ? 2.95 : 1.9), 0).project(camera);
       el.style.left = `${(v.x * 0.5 + 0.5) * host.clientWidth}px`;
       el.style.top = `${(-v.y * 0.5 + 0.5) * host.clientHeight}px`;
     };
@@ -233,7 +195,7 @@ export function SoilScene({ current, recommended, kind, rtl, labels, ariaLabel }
       renderer.domElement.remove();
       engine.current = null;
     };
-  }, [kind, rtl]);
+  }, [cropId, rtl]);
 
   useEffect(() => {
     const e = engine.current;

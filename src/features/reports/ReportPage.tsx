@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -10,6 +10,8 @@ import { Card, SectionTitle, Segmented } from '../../components/ui';
 import { MapView } from './MapView';
 
 const catKey = (c: Category) => `cat_${c}` as StringKey;
+
+const WARN_MSGS = new Set<StringKey>(['outsideArea', 'outsideAreaYou', 'locationFail', 'locationDenied', 'locationRough']);
 
 export default function ReportPage() {
   const { t, lang, num, date } = useI18n();
@@ -31,10 +33,13 @@ export default function ReportPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const focus = useMemo(() => {
+  const [geoFocus, setGeoFocus] = useState<{ lat: number; lng: number; zoom: number } | null>(null);
+  const linkFocus = useMemo(() => {
     const at = params.get('at')?.split(',').map(Number);
     return at && at.length === 2 && at.every(Number.isFinite) ? { lat: at[0]!, lng: at[1]!, zoom: 13 } : null;
   }, [params]);
+  const focus = geoFocus ?? linkFocus;
+  const warnMsg = WARN_MSGS.has(locMsg);
 
   useEffect(() => {
     if (presetCat && (CATEGORIES as readonly string[]).includes(presetCat)) setCategory(presetCat as Category);
@@ -59,8 +64,15 @@ export default function ReportPage() {
     if (!navigator.geolocation) return setLocMsg('locationFail');
     setLocMsg('locating');
     navigator.geolocation.getCurrentPosition(
-      (p) => pick(p.coords.latitude, p.coords.longitude),
-      () => setLocMsg('locationFail'),
+      (p) => {
+        const { latitude: lat, longitude: lng, accuracy } = p.coords;
+        if (!inArea(lat, lng)) return setLocMsg('outsideAreaYou');
+        pick(lat, lng);
+        setGeoFocus({ lat, lng, zoom: accuracy > 500 ? 12 : 15 });
+        // A fix worse than 500 m is common indoors; ask the person to check the pin.
+        if (accuracy > 500) setLocMsg('locationRough');
+      },
+      (err) => setLocMsg(err.code === err.PERMISSION_DENIED ? 'locationDenied' : 'locationFail'),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     );
   };
@@ -218,8 +230,8 @@ export default function ReportPage() {
               <button type="button" onClick={locate} className="btn-ghost w-full">
                 <LocateFixed className="size-4 text-brand" /> {t('useMyLocation')}
               </button>
-              <p className={`hint flex items-center gap-1.5 ${picked ? 'font-semibold text-good' : ''}`} role="status">
-                {picked ? <CheckCircle2 className="size-3.5" /> : <MapPin className="size-3.5" />}
+              <p className={`hint flex items-center gap-1.5 ${warnMsg ? 'font-semibold text-bad' : picked ? 'font-semibold text-good' : ''}`} role="status">
+                {warnMsg ? <AlertTriangle className="size-3.5 shrink-0" /> : picked ? <CheckCircle2 className="size-3.5" /> : <MapPin className="size-3.5" />}
                 {t(locMsg)}
                 {picked && <span className="font-normal text-muted tabular-nums" dir="ltr">({num(picked.lat, 4)}, {num(picked.lng, 4)})</span>}
               </p>

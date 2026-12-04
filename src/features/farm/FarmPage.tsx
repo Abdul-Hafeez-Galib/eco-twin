@@ -31,9 +31,29 @@ interface Inputs {
 }
 const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '', blend: false, ec2: 1, share: 30 };
 
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const numIn = (v: unknown, lo: number, hi: number, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : fallback;
+
+/** Saved settings come from the phone's storage, so check every field before using it. */
+function loadInputs(): Inputs {
+  const s = storage.getJSON<Partial<Record<keyof Inputs, unknown>>>('farm.v1', {}) ?? {};
+  return {
+    ecw: numIn(s.ecw, 0.5, 20, DEFAULTS.ecw),
+    cropId: typeof s.cropId === 'string' && CROPS.some((c) => c.id === s.cropId) ? s.cropId : DEFAULTS.cropId,
+    lf: LF_OPTIONS.some((o) => o.value === s.lf) ? (s.lf as number) : DEFAULTS.lf,
+    soil: typeof s.soil === 'string' ? s.soil : DEFAULTS.soil,
+    blend: s.blend === true,
+    ec2: numIn(s.ec2, 0.1, 10, DEFAULTS.ec2),
+    share: numIn(s.share, 0, 100, DEFAULTS.share),
+  };
+}
+
 export default function FarmPage() {
   const { t, num, lang, dir } = useI18n();
-  const [inputs, setInputs] = useState<Inputs>(() => ({ ...DEFAULTS, ...storage.getJSON<Partial<Inputs>>('farm.v1', {}) }));
+  const [inputs, setInputs] = useState<Inputs>(loadInputs);
+  // What the person is typing in the water box; applied when it is a valid number, tidied on leaving the box.
+  const [ecwText, setEcwText] = useState<string | null>(null);
   const [year, setYear] = useState(0);
   const [tds, setTds] = useState('');
   const [playing, setPlaying] = useState(false);
@@ -44,7 +64,8 @@ export default function FarmPage() {
   }, [inputs]);
 
   const crop = cropById(inputs.cropId);
-  const soilNum = inputs.soil.trim() === '' ? null : Number(inputs.soil);
+  const soilRaw = inputs.soil.trim() === '' ? null : Number(inputs.soil);
+  const soilNum = soilRaw != null && Number.isFinite(soilRaw) ? clamp(soilRaw, 0, 40) : null;
   const ecw = inputs.blend ? blendEC(inputs.ecw, inputs.ec2, inputs.share / 100) : inputs.ecw;
   const result = useMemo(
     () => compare({ ECw: ecw, crop, currentLF: inputs.lf, startECe: soilNum != null && Number.isFinite(soilNum) ? soilNum : null }),
@@ -167,10 +188,16 @@ export default function FarmPage() {
                 min={0.5}
                 max={20}
                 step={0.1}
-                value={inputs.ecw}
+                value={ecwText ?? inputs.ecw}
                 onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (Number.isFinite(v)) update({ ecw: Math.min(20, Math.max(0.5, v)) });
+                  setEcwText(e.target.value);
+                  const v = e.target.value.trim() === '' ? NaN : Number(e.target.value);
+                  if (Number.isFinite(v) && v >= 0.5 && v <= 20) update({ ecw: v });
+                }}
+                onBlur={() => {
+                  const v = ecwText == null || ecwText.trim() === '' ? NaN : Number(ecwText);
+                  if (Number.isFinite(v)) update({ ecw: clamp(v, 0.5, 20) });
+                  setEcwText(null);
                 }}
                 aria-label={t('waterEC')}
                 className="w-full bg-transparent px-2.5 py-2 text-base font-semibold tabular-nums focus:outline-none"
@@ -285,9 +312,9 @@ export default function FarmPage() {
             <SoilScene
               current={cur}
               recommended={rec}
-              kind={crop.kind}
+              cropId={crop.id}
               rtl={dir === 'rtl'}
-              labels={{ current: t('currentShort'), recommended: t('recommendedShort') }}
+              labels={{ current: `${t('currentShort')} · ${num(cur.yield)}%`, recommended: `${t('recommendedShort')} · ${num(rec.yield)}%` }}
               ariaLabel={t('sceneLabel')}
             />
             <div className="flex items-center gap-3 border-t border-line px-4 py-3">

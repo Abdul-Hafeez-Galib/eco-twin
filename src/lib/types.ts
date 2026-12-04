@@ -12,10 +12,8 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   other: '#7a6fa8',
 };
 
-/** Al Dhafra area accepted for reports (same box as the database rule). */
-export const AREA = { minLat: 22.5, maxLat: 25.2, minLng: 51.4, maxLng: 54.2 } as const;
-export const inArea = (lat: number, lng: number) =>
-  lat >= AREA.minLat && lat <= AREA.maxLat && lng >= AREA.minLng && lng <= AREA.maxLng;
+/** Reports are accepted inside Al Dhafra's real boundary (same outline as the database rule). */
+export { AREA, AL_DHAFRA, inArea } from './area';
 
 export interface Report {
   id: string;

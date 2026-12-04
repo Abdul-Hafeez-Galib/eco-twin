@@ -3,7 +3,7 @@ import maplibregl, { type ExpressionSpecification, type GeoJSONSource, type MapG
 import 'maplibre-gl/dist/maplibre-gl.css';
 import rtlPluginUrl from '@mapbox/mapbox-gl-rtl-text/mapbox-gl-rtl-text.min.js?url';
 import type { Lang } from '../../i18n/strings';
-import { AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
+import { AL_DHAFRA, AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
 import { PLACES } from '../../lib/places';
 
 const TOWNS: GeoJSON.FeatureCollection = {
@@ -30,14 +30,8 @@ const MAX_BOUNDS: [[number, number], [number, number]] = [
   [AREA.maxLng + PAD, AREA.maxLat + PAD],
 ];
 
-// Everything outside the reporting area is softly dimmed (a world polygon with the area cut out).
-const AREA_RING: [number, number][] = [
-  [AREA.minLng, AREA.minLat],
-  [AREA.maxLng, AREA.minLat],
-  [AREA.maxLng, AREA.maxLat],
-  [AREA.minLng, AREA.maxLat],
-  [AREA.minLng, AREA.minLat],
-];
+// Everything outside Al Dhafra's boundary is softly dimmed (a world polygon with the region cut out).
+const AREA_RING: [number, number][] = AL_DHAFRA.map(([lng, lat]) => [lng, lat]);
 const OUTSIDE_MASK: GeoJSON.Feature = {
   type: 'Feature',
   properties: {},

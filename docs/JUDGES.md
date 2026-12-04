@@ -47,6 +47,8 @@
   review reports and plan clean-ups without technical skills. Setup: [BACKEND.md](BACKEND.md).
 - **Safe by design:** no accounts or personal data for the public; photo metadata removed on the phone;
   database rules block everything except submitting pending reports, joining clean-ups and sending feedback.
+- **Focused on Al Dhafra:** reports are accepted only inside the region's real boundary (OpenStreetMap), checked
+  both in the app and by the database.
 - **Easy to maintain:** open code, typed, tested, documented; crop values live in one file (`src/lib/crops.ts`).
 - **Works where signal is weak:** installable, offline, reports queue and send later.
 
