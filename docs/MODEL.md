@@ -36,6 +36,18 @@ It is an **estimate**, not a measurement. Every formula and assumption is listed
 
    `extra = (1 − LF_current) / (1 − LF_recommended) − 1`
 
+6. **Blending two waters** (FAO 29 treats the salinity of a mix as close to a weighted average):
+
+   `ECw_mix = ECw1 × (1 − f) + ECw2 × f`, where `f` is the share of the second water
+
+7. **Smallest share of the second water** that keeps root-zone salt at the crop threshold `a` with the current
+   leaching fraction (from formula 1, solved for ECw):
+
+   `ECw_target = 5 × a × LF / (1 + LF)`, then `f = (ECw1 − ECw_target) / (ECw1 − ECw2)`
+
+8. **Unit help**: a test report that gives total dissolved solids converts with `EC (dS/m) ≈ TDS (mg/L) / 640`
+   (FAO 29). An EC in µS/cm is divided by 1000.
+
 ## Assumptions (to validate)
 - `k = 0.5` per year: soil moves halfway to its long-term level each year. This sets how fast the
   animation changes, and is the main value to check against measured field data.

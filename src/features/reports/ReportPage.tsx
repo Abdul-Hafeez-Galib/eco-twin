@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -133,6 +133,29 @@ export default function ReportPage() {
           </div>
 
           <div className="relative h-[min(62vh,560px)] min-h-[340px]">
+            {shown.length === 0 && !sel && !picked && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center">
+                <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-2xl border border-line bg-card/95 p-3 shadow-card backdrop-blur">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                    <MapPinPlus className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">{t('emptyMapTitle')}</p>
+                    <p className="text-xs leading-snug text-muted">{t('emptyMapText')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-primary shrink-0 px-3 py-2 text-xs"
+                    onClick={() => {
+                      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      locate();
+                    }}
+                  >
+                    {t('emptyMapAction')}
+                  </button>
+                </div>
+              </div>
+            )}
             <MapView lang={lang} reports={shown} mode={mode} picked={picked} focus={focus} onPick={pick} onSelect={setSelected} ariaLabel={t('showMap')} />
             {sel && (
               <div className="absolute inset-x-3 bottom-3 z-10 sm:inset-x-auto sm:start-3 sm:w-80">

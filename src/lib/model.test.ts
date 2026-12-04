@@ -62,3 +62,33 @@ describe('salt model', () => {
     expect(atYear(s, 5).ECe).toBeCloseTo(s[5]!.ECe);
   });
 });
+
+describe('blending', () => {
+  it('mixes as a weighted average and clamps the share', async () => {
+    const { blendEC } = await import('./model');
+    expect(blendEC(10, 1, 0.5)).toBeCloseTo(5.5);
+    expect(blendEC(10, 1, 0)).toBe(10);
+    expect(blendEC(10, 1, 2)).toBe(1);
+  });
+
+  it('finds the smallest share that keeps salt at the crop limit', async () => {
+    const { blendEC, equilibriumECe, minBlendShare } = await import('./model');
+    const f = minBlendShare(10, 0.5, 4, 0.1)!;
+    expect(f).toBeGreaterThan(0);
+    expect(f).toBeLessThan(1);
+    expect(equilibriumECe(blendEC(10, 0.5, f), 0.1)).toBeCloseTo(4);
+  });
+
+  it('returns 0 when no blending is needed and null when it cannot help', async () => {
+    const { minBlendShare } = await import('./model');
+    expect(minBlendShare(1, 0.5, 4, 0.1)).toBe(0);
+    expect(minBlendShare(10, 5, 4, 0.1)).toBeNull();
+  });
+});
+
+describe('unit help', () => {
+  it('converts TDS in mg/L to EC in dS/m (FAO 29 factor 640)', async () => {
+    const { tdsToEC } = await import('./model');
+    expect(tdsToEC(3200)).toBeCloseTo(5);
+  });
+});

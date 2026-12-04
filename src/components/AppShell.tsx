@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Info, Languages, Megaphone, Sprout, Users, Waves, WifiOff } from 'lucide-react';
+import { Info, Languages, Megaphone, MessageSquareHeart, Sprout, Users, Waves, WifiOff } from 'lucide-react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useI18n } from '../i18n/useI18n';
 import type { StringKey } from '../i18n/strings';
 import { go, useRoute, type Tab } from '../lib/route';
 import { useData } from '../lib/data';
 import { AboutSheet } from '../features/about/AboutSheet';
+import { FeedbackSheet } from '../features/feedback/FeedbackSheet';
 
 const NAV: { tab: Tab; label: StringKey; short: StringKey; Icon: typeof Sprout }[] = [
   { tab: 'farm', label: 'tabFarm', short: 'tabFarm', Icon: Sprout },
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { tab } = useRoute();
   const { online } = useData();
   const [about, setAbout] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
 
   return (
@@ -59,6 +61,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Languages className="size-4 text-brand" />
               {t('switchLang')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFeedback(true)}
+              aria-label={t('feedback')}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-sm font-semibold max-sm:w-10 max-sm:justify-center max-sm:px-0"
+            >
+              <MessageSquareHeart className="size-4 text-brand" />
+              <span className="max-sm:sr-only">{t('feedback')}</span>
             </button>
             <button type="button" onClick={() => setAbout(true)} aria-label={t('about')} className="grid size-10 place-items-center rounded-full border border-line bg-card">
               <Info className="size-4 text-brand" />
@@ -108,7 +119,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <AboutSheet open={about} onClose={() => setAbout(false)} />
+      <AboutSheet
+        open={about}
+        onClose={() => setAbout(false)}
+        onFeedback={() => {
+          setAbout(false);
+          setFeedback(true);
+        }}
+      />
+      <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} />
     </div>
   );
 }

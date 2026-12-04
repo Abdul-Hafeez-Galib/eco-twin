@@ -94,3 +94,25 @@ export function atYear(series: YearState[], t: number): YearState {
     layers: a.layers.map((v, n) => lerp(v, b.layers[n]!)),
   };
 }
+
+/** Salinity of two waters mixed, `share` (0-1) of the second (FAO 29: blending is close to a weighted average). */
+export function blendEC(ec1: number, ec2: number, share: number): number {
+  const f = Math.min(1, Math.max(0, share));
+  return ec1 * (1 - f) + ec2 * f;
+}
+
+/**
+ * Smallest share (0-1) of the second water that keeps root-zone salt at the crop's limit `a`
+ * with the current leaching fraction. 0 if no blending is needed, null if even pure second water is too salty.
+ */
+export function minBlendShare(ec1: number, ec2: number, a: number, LF: number): number | null {
+  const target = (5 * a * LF) / (1 + LF); // the water EC whose equilibrium ECe equals a
+  if (ec1 <= target) return 0;
+  if (ec2 >= target) return null;
+  return (ec1 - target) / (ec1 - ec2);
+}
+
+/** Convert a water test's TDS (mg/L, also written ppm) to EC in dS/m. FAO 29: TDS ≈ 640 × EC. */
+export function tdsToEC(tds: number): number {
+  return tds / 640;
+}

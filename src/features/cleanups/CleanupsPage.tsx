@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Flame, MapPin, Navigation, Share2, Sparkles, UserPlus, Users } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Flame, ImageDown, MapPin, Megaphone, Navigation, Share2, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { joinMission, useData } from '../../lib/data';
@@ -7,13 +7,14 @@ import { hotspots, since } from '../../lib/cluster';
 import { mapsLink, nearestPlace } from '../../lib/places';
 import { go, linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
+import { shareCard } from '../../lib/card';
 import { CATEGORY_COLORS, type Category, type Mission } from '../../lib/types';
 import { Card, SectionTitle } from '../../components/ui';
 
 const catKey = (c: string) => `cat_${c}` as StringKey;
 
 export default function CleanupsPage() {
-  const { t, lang, num, date } = useI18n();
+  const { t, lang, num, date, dir } = useI18n();
   const data = useData();
   const [joinError, setJoinError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,6 +31,24 @@ export default function CleanupsPage() {
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
     return { reports: reports.length, top: top?.[0] as Category | undefined, cleanups: since(done, 7).length };
   }, [data.reports, done]);
+
+  const onShareWeek = () =>
+    void shareCard(
+      {
+        title: t('weekCardTitle'),
+        stats: [
+          { label: t('weekReports'), value: num(week.reports) },
+          { label: t('weekCleanups'), value: num(week.cleanups), tone: 'good' },
+          ...(week.top ? [{ label: t('weekTop'), value: t(catKey(week.top)) }] : []),
+          { label: t('hotspotsTitle'), value: num(open.length), tone: 'bad' as const },
+        ],
+        footer: `${t('appName')} · ${t('appRegion')}`,
+        rtl: dir === 'rtl',
+      },
+      'eco-twin-week.png',
+      t('shareAppText'),
+      linkTo('cleanups'),
+    ).catch(() => undefined);
 
   const onJoin = async (m: Mission) => {
     setBusy(m.id);
@@ -48,6 +67,9 @@ export default function CleanupsPage() {
         <div className="flex items-center gap-2 border-b border-line bg-brand-soft/60 px-5 py-3">
           <Sparkles className="size-4 text-brand" />
           <h2 className="text-sm font-bold text-brand">{t('weekTitle')}</h2>
+          <button type="button" onClick={onShareWeek} className="ms-auto inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-brand hover:bg-card">
+            <ImageDown className="size-4" /> {t('shareImage')}
+          </button>
         </div>
         <dl className="grid grid-cols-3 divide-x divide-line rtl:divide-x-reverse">
           <div className="p-4 sm:p-5">
@@ -81,7 +103,11 @@ export default function CleanupsPage() {
             <CalendarDays className="size-5 text-brand" /> {t('upcoming')}
           </h2>
           {upcoming.length === 0 ? (
-            <Empty text={t('noUpcoming')} />
+            <Empty
+              Icon={CalendarDays}
+              text={t('noUpcoming')}
+              action={{ label: t('shareApp'), Icon: Share2, onClick: () => void shareText(t('shareAppText'), linkTo('report')) }}
+            />
           ) : (
             <ul className="space-y-3">
               {upcoming.map((m) => {
@@ -136,7 +162,7 @@ export default function CleanupsPage() {
             <Flame className="size-5 text-bad" /> {t('hotspotsTitle')}
           </h2>
           {open.length === 0 ? (
-            <Empty text={t('noHotspots')} />
+            <Empty Icon={Flame} text={t('noHotspots')} action={{ label: t('reportHere'), Icon: Megaphone, onClick: () => go('report') }} />
           ) : (
             <ul className="space-y-3">
               {open.slice(0, 8).map((h) => (
@@ -202,6 +228,18 @@ export default function CleanupsPage() {
   );
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="rounded-2xl border border-dashed border-line px-5 py-8 text-center text-sm text-muted">{text}</p>;
+function Empty({ Icon, text, action }: { Icon: LucideIcon; text: string; action?: { label: string; Icon: LucideIcon; onClick: () => void } }) {
+  return (
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-5 py-8 text-center">
+      <span className="grid size-12 place-items-center rounded-2xl bg-brand-soft text-brand">
+        <Icon className="size-6" />
+      </span>
+      <p className="mt-3 max-w-xs text-sm text-muted">{text}</p>
+      {action && (
+        <button type="button" onClick={action.onClick} className="btn-soft mt-4">
+          <action.Icon className="size-4" /> {action.label}
+        </button>
+      )}
+    </div>
+  );
 }

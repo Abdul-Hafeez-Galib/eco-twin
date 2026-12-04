@@ -16,6 +16,8 @@ interface State {
   mine: Report[];
   queue: QueuedReport[];
   joined: string[];
+  /** Public summary of tester feedback, when the backend is connected. */
+  feedback: { responses: number; avg: number } | null;
 }
 
 const K = { cache: 'cache.v1', mine: 'mine.v1', queue: 'queue.v1', joined: 'joined.v1' };
@@ -33,6 +35,7 @@ let state: State = {
   mine: storage.getJSON<Report[]>(K.mine, []),
   queue: storage.getJSON<QueuedReport[]>(K.queue, []),
   joined: storage.getJSON<string[]>(K.joined, []),
+  feedback: null,
 };
 
 const listeners = new Set<() => void>();
@@ -83,11 +86,14 @@ export function refresh(): Promise<void> {
   set({ loading: true });
   refreshing = (async () => {
     try {
-      const [r, m, c] = await Promise.all([
+      const [r, m, c, fb] = await Promise.all([
         supabase.from('reports').select('id,created_at,lat,lng,category,description,photo_path,cleanup_status').order('created_at', { ascending: false }).limit(2000),
         supabase.from('missions').select('*').order('starts_at', { ascending: true }),
         supabase.rpc('mission_join_counts'),
+        supabase.rpc('feedback_summary'),
       ]);
+      const fbRow = (fb.data as { responses: number; avg_rating: number | null }[] | null)?.[0];
+      const feedback = fbRow && Number(fbRow.responses) > 0 ? { responses: Number(fbRow.responses), avg: Number(fbRow.avg_rating) } : null;
       if (r.error || m.error) throw r.error ?? m.error;
       const counts = new Map<string, number>((c.data as { mission_id: string; joins: number }[] | null ?? []).map((x) => [x.mission_id, Number(x.joins)]));
       const reports: Report[] = (r.data as ReportRow[]).map((x) => ({
@@ -117,7 +123,7 @@ export function refresh(): Promise<void> {
       const loadedAt = new Date().toISOString();
       storage.setJSON(K.cache, { reports, missions, loadedAt });
       storage.setJSON(K.mine, mine);
-      set({ reports, missions, mine, loadedAt });
+      set({ reports, missions, mine, loadedAt, feedback });
     } catch {
       /* keep the cached copy */
     } finally {
@@ -214,6 +220,31 @@ export async function joinMission(id: string): Promise<boolean> {
     missions: state.missions.map((m) => (m.id === id && !error ? { ...m, joins: m.joins + 1 } : m)),
   });
   return true;
+}
+
+// ---------- feedback ----------
+export interface Feedback {
+  role: 'farmer' | 'resident' | 'visitor' | 'other';
+  rating: number;
+  best: 'farm' | 'report' | 'cleanups' | 'guide' | null;
+  willChange: 'yes' | 'maybe' | 'no' | null;
+  comment: string;
+  lang: 'en' | 'ar';
+}
+
+export async function sendFeedback(fb: Feedback): Promise<'sent' | 'fail' | 'local'> {
+  if (!supabase) return 'local';
+  const { error } = await supabase.from('feedback').insert({
+    role: fb.role,
+    rating: fb.rating,
+    best: fb.best,
+    will_change: fb.willChange,
+    comment: fb.comment.trim().slice(0, 500),
+    lang: fb.lang,
+  });
+  if (error) return 'fail';
+  void refresh();
+  return 'sent';
 }
 
 // ---------- connectivity ----------

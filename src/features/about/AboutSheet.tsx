@@ -1,11 +1,13 @@
-import { ExternalLink, FlaskConical, Github, ShieldCheck } from 'lucide-react';
+import { ExternalLink, FlaskConical, Github, MessageSquareHeart, ShieldCheck, Star } from 'lucide-react';
 import { Sheet } from '../../components/ui';
 import { useI18n } from '../../i18n/useI18n';
+import { useData } from '../../lib/data';
 
 export const REPO_URL = 'https://github.com/Abdul-Hafeez-Galib/eco-twin';
 
-export function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useI18n();
+export function AboutSheet({ open, onClose, onFeedback }: { open: boolean; onClose: () => void; onFeedback: () => void }) {
+  const { t, num } = useI18n();
+  const { feedback } = useData();
   const items = [
     { Icon: FlaskConical, title: t('aboutModelTitle'), body: t('aboutModel') },
     { Icon: ShieldCheck, title: t('aboutPrivacyTitle'), body: t('aboutPrivacy') },
@@ -14,6 +16,12 @@ export function AboutSheet({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <Sheet open={open} onClose={onClose} title={t('aboutTitle')} closeLabel={t('close')}>
       <p className="text-[15px] leading-relaxed">{t('aboutWhat')}</p>
+      {feedback && (
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1.5 text-xs font-semibold">
+          <Star className="size-3.5 fill-accent text-accent" />
+          {t('testedBy', { n: num(feedback.responses), avg: num(feedback.avg, 1) })}
+        </p>
+      )}
       <ul className="mt-5 space-y-4">
         {items.map(({ Icon, title, body }) => (
           <li key={title} className="flex gap-3">
@@ -27,7 +35,10 @@ export function AboutSheet({ open, onClose }: { open: boolean; onClose: () => vo
           </li>
         ))}
       </ul>
-      <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-soft mt-6 w-full">
+      <button type="button" onClick={onFeedback} className="btn-primary mt-6 w-full">
+        <MessageSquareHeart className="size-4" /> {t('feedbackTitle')}
+      </button>
+      <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-soft mt-3 w-full">
         {t('viewSource')} <ExternalLink className="size-4" />
       </a>
       <p className="mt-4 text-center text-xs text-muted">{t('aboutTeam')}</p>

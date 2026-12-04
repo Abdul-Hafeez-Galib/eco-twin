@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Droplets, Info, Pause, Play, RotateCcw, Share2, Sprout } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Play, RotateCcw, Share2, Sprout } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
-import { atYear, compare } from '../../lib/model';
+import { atYear, blendEC, compare, minBlendShare, tdsToEC } from '../../lib/model';
 import { storage } from '../../lib/storage';
 import { linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
+import { shareCard } from '../../lib/card';
 import { Card, SectionTitle, Stat } from '../../components/ui';
 import { REPO_URL } from '../about/AboutSheet';
 import { SoilScene } from './SoilScene';
@@ -22,13 +23,18 @@ interface Inputs {
   cropId: string;
   lf: number;
   soil: string;
+  blend: boolean;
+  ec2: number;
+  /** Share of the second water, percent. */
+  share: number;
 }
-const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '' };
+const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '', blend: false, ec2: 1, share: 30 };
 
 export default function FarmPage() {
   const { t, num, lang, dir } = useI18n();
   const [inputs, setInputs] = useState<Inputs>(() => ({ ...DEFAULTS, ...storage.getJSON<Partial<Inputs>>('farm.v1', {}) }));
   const [year, setYear] = useState(0);
+  const [tds, setTds] = useState('');
   const [playing, setPlaying] = useState(false);
   const raf = useRef(0);
 
@@ -38,10 +44,13 @@ export default function FarmPage() {
 
   const crop = cropById(inputs.cropId);
   const soilNum = inputs.soil.trim() === '' ? null : Number(inputs.soil);
+  const ecw = inputs.blend ? blendEC(inputs.ecw, inputs.ec2, inputs.share / 100) : inputs.ecw;
   const result = useMemo(
-    () => compare({ ECw: inputs.ecw, crop, currentLF: inputs.lf, startECe: soilNum != null && Number.isFinite(soilNum) ? soilNum : null }),
-    [inputs.ecw, crop, inputs.lf, soilNum],
+    () => compare({ ECw: ecw, crop, currentLF: inputs.lf, startECe: soilNum != null && Number.isFinite(soilNum) ? soilNum : null }),
+    [ecw, crop, inputs.lf, soilNum],
   );
+  const blendNeed = inputs.blend ? minBlendShare(inputs.ecw, inputs.ec2, crop.a, inputs.lf) : 0;
+  const tdsEC = Number(tds) > 0 ? Math.min(20, Math.max(0.5, +tdsToEC(Number(tds)).toFixed(1))) : null;
   const cur = atYear(result.current, year);
   const rec = atYear(result.recommended, year);
 
@@ -84,6 +93,25 @@ export default function FarmPage() {
       linkTo('farm'),
     );
 
+  const onShareImage = () =>
+    void shareCard(
+      {
+        title: t('farmCardTitle', { crop: crop.name[lang] }),
+        subtitle: `${t('waterEC')}: ${num(ecw, 1)} ${unit}`,
+        stats: [
+          { label: `${t('current')} · ${t('yield')}`, value: `${num(end.cur.yield)}%`, tone: 'bad' },
+          { label: `${t('recommended')} · ${t('yield')}`, value: `${num(end.rec.yield)}%`, tone: 'good' },
+          { label: `${t('currentShort')} · ${t('salt')} (${unit})`, value: num(end.cur.ECe, 1) },
+          { label: `${t('recommendedShort')} · ${t('salt')} (${unit})`, value: num(end.rec.ECe, 1) },
+        ],
+        footer: t('cardFooter'),
+        rtl: dir === 'rtl',
+      },
+      'eco-twin-farm.png',
+      t('shareFarmText', { crop: crop.name[lang], cur: `${num(end.cur.yield)}%`, rec: `${num(end.rec.yield)}%` }),
+      linkTo('farm'),
+    ).catch(() => undefined);
+
   return (
     <div>
       <SectionTitle icon={<Sprout className="size-5" />} title={t('farmTitle')} intro={t('farmIntro')} />
@@ -123,6 +151,46 @@ export default function FarmPage() {
             </div>
           </div>
           <p className="hint">{t('waterHint')}</p>
+          <details className="group mt-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-semibold text-brand">{t('ecHelp')}</summary>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{t('ecHelpText')}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                value={tds}
+                onChange={(e) => setTds(e.target.value)}
+                aria-label={t('tdsLabel')}
+                placeholder={t('tdsLabel')}
+                className="input min-w-0 flex-1 py-2"
+              />
+              <button type="button" disabled={tdsEC == null} onClick={() => tdsEC != null && update({ ecw: tdsEC })} className="btn-soft shrink-0">
+                {t('useValue', { ec: tdsEC != null ? num(tdsEC, 1) : '–' })}
+              </button>
+            </div>
+          </details>
+
+          <div className="mt-4 rounded-xl border border-line bg-bg p-3">
+            <label className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+              {t('blendToggle')}
+              <input type="checkbox" checked={inputs.blend} onChange={(e) => update({ blend: e.target.checked })} className="size-5 accent-[rgb(var(--brand))]" />
+            </label>
+            {inputs.blend && (
+              <div className="mt-3 space-y-3">
+                <p className="text-xs leading-relaxed text-muted">{t('blendHint')}</p>
+                <div>
+                  <label className="label" htmlFor="ec2">{t('blendEC')} · <b className="tabular-nums text-ink">{num(inputs.ec2, 1)} {unit}</b></label>
+                  <input id="ec2" type="range" min={0.1} max={10} step={0.1} value={inputs.ec2} onChange={(e) => update({ ec2: Number(e.target.value) })} className="h-2 w-full" aria-valuetext={`${num(inputs.ec2, 1)} ${unit}`} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="share">{t('blendShare')} · <b className="tabular-nums text-ink">{num(inputs.share)}%</b></label>
+                  <input id="share" type="range" min={0} max={100} step={5} value={inputs.share} onChange={(e) => update({ share: Number(e.target.value) })} className="h-2 w-full" aria-valuetext={`${num(inputs.share)}%`} />
+                </div>
+                <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-bold text-brand">{t('blendResult', { ec: num(ecw, 1) })}</p>
+              </div>
+            )}
+          </div>
 
           <fieldset className="mt-5">
             <legend className="label">{t('crop')}</legend>
@@ -254,10 +322,18 @@ export default function FarmPage() {
             <ul className="mt-4 space-y-1.5 text-sm text-muted">
               <li>{t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) })}</li>
               {!result.alreadyOk && result.feasible && <li>{t('adviceDrainage')}</li>}
+              {!result.alreadyOk && blendNeed !== 0 && (
+                <li className="font-semibold text-ink">
+                  {blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 100) })}
+                </li>
+              )}
             </ul>
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={onShare} className="btn-soft">
                 <Share2 className="size-4" /> {t('share')}
+              </button>
+              <button type="button" onClick={onShareImage} className="btn-soft">
+                <ImageDown className="size-4" /> {t('shareImage')}
               </button>
               <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                 <Info className="size-4" /> {t('howItWorks')}

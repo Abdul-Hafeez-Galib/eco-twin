@@ -33,6 +33,14 @@ the public can only submit pending reports and read approved ones.
 `lat`, `lng` and the meeting point in both languages. It appears in the app at once, with a join button.
 After the clean-up: set `status` to **done**, fill `reports_cleared` and an `after_photo_url`.
 
+## 6. Tester feedback (proof for the judges)
+Run [`supabase/migrations/0002_feedback.sql`](../supabase/migrations/0002_feedback.sql) once in the SQL Editor.
+Testers open **Feedback** in the app header: role, a 1-5 rating, the most useful part, whether they will change
+what they do, and an optional comment. No names or contact details.
+- Read answers in **Table Editor → feedback** (only moderators can; the public API cannot).
+- The app shows only the total count and average rating, from `feedback_summary()`.
+- Export the table as CSV for the final submission's proof section.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).
