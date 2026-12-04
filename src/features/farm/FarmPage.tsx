@@ -145,6 +145,8 @@ export default function FarmPage() {
 
   const extraAdvice = [
     ...(!result.alreadyOk && result.feasible ? [t('adviceDrainage')] : []),
+    // Groundwater is limited in Al Dhafra: when the extra water is large, point to better water first.
+    ...(!result.alreadyOk && result.extraWaterPct >= 30 && !inputs.blend ? [t('adviceGroundwater')] : []),
     ...(!result.alreadyOk && blendNeed !== 0
       ? [blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 20) * 5 })]
       : []),

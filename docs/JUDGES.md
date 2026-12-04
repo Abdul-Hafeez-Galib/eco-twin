@@ -10,7 +10,9 @@
 3. **Print or save PDF** turns the result into a one-page report a farmer can take to an agriculture advisor.
 4. **Report** a problem on the Al Dhafra map (pins or heatmap). Reports appear after a moderator approves them.
 5. **Clean-ups** shows hotspots, planned clean-ups people can join, and a weekly summary to share as an image.
-6. **Feedback** (top bar): the anonymous tester survey behind our proof numbers.
+6. **Nature**: who to call (tap-to-call), mangroves and turtles, protected areas in Al Dhafra, each fact with its source.
+   Choose **Oil or chemical spill** on the Report form to see the same numbers offered right away.
+7. **Feedback** (top bar): the anonymous tester survey behind our proof numbers.
 
 ## How Eco Twin answers the Track 1 ideas
 | Track idea | In Eco Twin |

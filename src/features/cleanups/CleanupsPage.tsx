@@ -68,7 +68,7 @@ export default function CleanupsPage() {
         <div className="flex items-center gap-2 border-b border-line bg-brand-soft/60 px-5 py-3">
           <Sparkles className="size-4 text-brand" />
           <h2 className="text-sm font-bold text-brand">{t('weekTitle')}</h2>
-          <button type="button" onClick={onShareWeek} className="ms-auto inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-semibold text-brand hover:bg-card">
+          <button type="button" onClick={onShareWeek} className="-my-1.5 ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-brand hover:bg-card">
             <ImageDown className="size-4" /> {t('shareImage')}
           </button>
         </div>

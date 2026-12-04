@@ -146,7 +146,8 @@ export function SoilScene({ current, recommended, cropId, rtl, labels, ariaLabel
       if (!el) return;
       v.set(x, TOP_Y + (cropId === 'date_palm' ? 2.95 : 1.9), 0).project(camera);
       el.style.left = `${(v.x * 0.5 + 0.5) * host.clientWidth}px`;
-      el.style.top = `${(-v.y * 0.5 + 0.5) * host.clientHeight}px`;
+      // The pill hangs above this point; keep it inside the view (wide screens put the palm crown near the top).
+      el.style.top = `${Math.max(el.offsetHeight + 6, (-v.y * 0.5 + 0.5) * host.clientHeight)}px`;
     };
 
     const resize = () => {

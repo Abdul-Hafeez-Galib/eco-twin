@@ -13,11 +13,11 @@ Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 | Feature | What it does |
 |---|---|
 | **Farm salinity simulator** | Enter irrigation water salinity (EC) and crop. A 3D soil view shows predicted root-zone salt over 5 years, current vs recommended watering, with yield effect and extra water needed. Mix in a second water source (e.g. desalinated) and see the smallest share that keeps salt under the crop's limit. Converts TDS lab results to EC. Shareable result image. Printable one-page report. 3-step welcome on the first visit. |
-| **Citizen reports** | Report litter, dumping, spills, off-road damage and more, with a photo and map location. Map with pins and heatmap. Reports are moderated before they appear. |
+| **Citizen reports** | Report litter, dumping, spills, off-road damage and more, with a photo and map location (or "Use my location"). Only places inside Al Dhafra's real boundary are accepted. Map with pins and heatmap. Reports are moderated before they appear. |
 | **Clean-ups** | Approved reports group into hotspots. Planned clean-up missions people can join, with directions and WhatsApp sharing. Weekly summary, shareable as an image. |
-| **Tester feedback** | Anonymous in-app feedback (role, rating, most useful part, whether it changes what people do). Only the count and average are public. |
+| **Tester feedback** | Anonymous in-app feedback (role, rating, most useful part, whether it changes what people do). Only the count and average are public; one response per phone, so the count stays honest. |
 | **Moderation** | Team members sign in at `#/admin` to approve reports, mark areas cleaned, publish clean-ups and export feedback. The public never needs an account. |
-| **Coast & desert** | Practical guidance for driving, camping and going to sea, linked to reporting. |
+| **Nature in Al Dhafra** | Guidance for the desert, coast, mangroves and camping, linked to reporting. **Who to contact**: tap-to-call emergency numbers, 800 555 (passed to the Environment Agency) and the Al Dhafra Municipality, shown again on urgent reports. Protected areas and sourced nature facts (Marawah, mangroves, turtles, Liwa water reserve). |
 | **Built for everyone** | Full Arabic and English (right-to-left layout, map labels in the chosen language), mobile-first, offline queue, installable (PWA), dark mode, keyboard and screen-reader friendly. |
 
 The farm simulator **predicts and informs**. It uses a simplified, published model, not measurements.

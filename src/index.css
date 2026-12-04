@@ -105,6 +105,11 @@
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }
+/* Zoom buttons big enough for a thumb. */
+.maplibregl-ctrl-group button {
+  width: 38px;
+  height: 38px;
+}
 
 /* Printing the farm report: plain white page, A4 margins. */
 @media print {

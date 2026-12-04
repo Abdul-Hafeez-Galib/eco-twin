@@ -20,7 +20,7 @@ const en = {
   tabFarm: 'Farm',
   tabReports: 'Report',
   tabCleanups: 'Clean-ups',
-  tabGuide: 'Coast & desert',
+  tabGuide: 'Nature',
   tabGuideShort: 'Nature',
 
   // farm
@@ -55,6 +55,7 @@ const en = {
   adviceNoShort: 'This water is too salty for this crop, even with heavy leaching. Mix in better water or choose a more salt-tolerant crop.',
   adviceNo: 'Even with heavy leaching, salt stays above this crop’s limit. Giving about {pct}% more water still keeps yield near {rec} instead of {cur} after 5 years. For full yield, mix in better water or choose a more salt-tolerant crop.',
   adviceDrainage: 'Extra water only helps if your soil drains well. Waterlogged soil makes salt worse.',
+  adviceGroundwater: 'Groundwater in Al Dhafra is limited. If you can, mix in better water (turn on “Mix in a second water source” above) instead of only pumping more.',
   disclaimer: 'Estimate from a simplified, published salt-balance model (FAO). Not a measurement. Confirm with a soil test.',
   howItWorks: 'How the model works',
   legendLow: 'Low salt',
@@ -275,8 +276,8 @@ const en = {
   meetingPoint: 'Meeting point',
 
   // coast & desert
-  guideTitle: 'Coast & desert',
-  guideIntro: 'Simple ways to protect Al Dhafra’s coast and desert when you drive, camp or go to sea.',
+  guideTitle: 'Nature in Al Dhafra',
+  guideIntro: 'How to protect Al Dhafra’s desert, coast and mangroves, who to call, and the protected areas worth knowing.',
   guideDesert: 'In the desert',
   guideCoast: 'On the coast and at sea',
   guideCamp: 'When camping',
@@ -371,7 +372,7 @@ const ar: Record<StringKey, string> = {
   tabFarm: 'المزرعة',
   tabReports: 'بلاغ',
   tabCleanups: 'التنظيف',
-  tabGuide: 'الساحل والصحراء',
+  tabGuide: 'الطبيعة',
   tabGuideShort: 'الطبيعة',
 
   farmTitle: 'محاكي ملوحة المزرعة',
@@ -405,6 +406,7 @@ const ar: Record<StringKey, string> = {
   adviceNoShort: 'هذه المياه مالحة جدًا لهذا المحصول، حتى مع الغسيل الكثيف. اخلط مياهًا أفضل أو اختر محصولًا أكثر تحمّلًا للملوحة.',
   adviceNo: 'حتى مع الغسيل الكثيف، تبقى الأملاح فوق حد هذا المحصول. إعطاء نحو {pct}% من الماء الإضافي يُبقي الإنتاج قرب {rec} بدلًا من {cur} بعد 5 سنوات. للحصول على إنتاج كامل، اخلط مياهًا أفضل أو اختر محصولًا أكثر تحمّلًا للملوحة.',
   adviceDrainage: 'الماء الإضافي يفيد فقط إذا كان تصريف التربة جيدًا. التربة المشبعة بالماء تزيد الملوحة سوءًا.',
+  adviceGroundwater: 'المياه الجوفية في الظفرة محدودة. إن أمكن، اخلط مياهًا أفضل (فعّل «اخلط مع مصدر مياه ثانٍ» أعلاه) بدلًا من ضخ المزيد فقط.',
   disclaimer: 'تقدير من نموذج مبسط ومنشور لتوازن الأملاح (الفاو). ليس قياسًا. تأكد بفحص التربة.',
   howItWorks: 'كيف يعمل النموذج',
   legendLow: 'ملوحة منخفضة',
@@ -616,8 +618,8 @@ const ar: Record<StringKey, string> = {
   shareMission: 'انضم إلى حملة التنظيف: {title}، {date}. نقطة التجمع:',
   meetingPoint: 'نقطة التجمع',
 
-  guideTitle: 'الساحل والصحراء',
-  guideIntro: 'طرق بسيطة لحماية ساحل الظفرة وصحرائها عند القيادة أو التخييم أو الخروج إلى البحر.',
+  guideTitle: 'الطبيعة في الظفرة',
+  guideIntro: 'كيف تحمي صحراء الظفرة وساحلها وأشجار القرم، وبمن تتصل، وأهم المناطق المحمية.',
   guideDesert: 'في الصحراء',
   guideCoast: 'على الساحل وفي البحر',
   guideCamp: 'عند التخييم',
