@@ -9,7 +9,7 @@ import { linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
 import { shareCard } from '../../lib/card';
 import { Card, SectionTitle, Stat } from '../../components/ui';
-import { REPO_URL } from '../about/AboutSheet';
+import { MODEL_URL } from '../about/AboutSheet';
 import { SoilScene } from './SoilScene';
 import { FarmReport } from './FarmReport';
 
@@ -395,7 +395,7 @@ export default function FarmPage() {
               <button type="button" onClick={() => window.print()} className="btn-soft">
                 <Printer className="size-4" /> {t('printReport')}
               </button>
-              <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+              <a href={MODEL_URL} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                 <Info className="size-4" /> {t('howItWorks')}
               </a>
             </div>

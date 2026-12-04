@@ -30,7 +30,7 @@
 | Evidence | Where |
 |---|---|
 | Working, deployed product | Live link above; every push is checked (types, lint, tests, build) by CI and redeployed |
-| Transparent, published science | [MODEL.md](MODEL.md): every formula, assumption and source |
+| Transparent, published science | Every formula, assumption and source, readable by anyone at https://eco-twin-aldhafra.vercel.app/model.html (also [MODEL.md](MODEL.md)) |
 | Model checked against published data, automated as tests | [MODEL.md → Validation log](MODEL.md#validation-log): reproduces FAO 29's worked examples; predicts 64% relative yield for Lulu date palm on 15 vs 5 dS/m water at ICBA, where 68% was measured |
 | Real people used it | Tester feedback (count, average rating and "will change what they do" share in the app's About panel; CSV export from the moderator page) |
 | Real reports and clean-ups | Reports on the map and completed clean-ups on the Clean-ups page come only from real people; we never add sample data |
@@ -61,7 +61,7 @@
   database rules block everything except submitting pending reports, joining clean-ups and sending feedback.
 - **Focused on Al Dhafra:** reports are accepted only inside the region's real boundary (OpenStreetMap), checked
   both in the app and by the database.
-- **Easy to maintain:** open code, typed, tested, documented; crop values live in one file (`src/lib/crops.ts`).
+- **Easy to maintain:** typed, tested, documented code; crop values live in one file (`src/lib/crops.ts`).
 - **Works where signal is weak:** installable, offline, reports queue and send later.
 
 ### Partnership (bonus)

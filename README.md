@@ -21,7 +21,8 @@ Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 | **Built for everyone** | Full Arabic and English (right-to-left layout, map labels in the chosen language), mobile-first, offline queue, installable (PWA), dark mode, keyboard and screen-reader friendly. |
 
 The farm simulator **predicts and informs**. It uses a simplified, published model, not measurements.
-See [docs/MODEL.md](docs/MODEL.md) for formulas, assumptions and sources.
+See [docs/MODEL.md](docs/MODEL.md) for formulas, assumptions and sources, also published in the app at
+https://eco-twin-aldhafra.vercel.app/model.html.
 
 ## Tech
 - React 18, TypeScript (strict), Vite, Tailwind CSS

@@ -346,8 +346,8 @@ const en = {
   aboutModel: 'It uses published irrigation science: crop salt-tolerance values (Maas & Hoffman, 1977) and the leaching requirement method in FAO Irrigation and Drainage Paper 29. It predicts and informs. It is not a measurement.',
   aboutPrivacyTitle: 'Privacy',
   aboutPrivacy: 'No accounts, names, phone numbers or emails. Photo metadata (like GPS) is removed before upload. Reports are reviewed before they appear publicly.',
-  aboutOpenTitle: 'Open source',
-  aboutOpen: 'The code, formulas and data sources are public, so anyone can check and improve them.',
+  aboutOpenTitle: 'Transparent',
+  aboutOpen: 'Every formula, assumption and source behind the farm model is published, so anyone can check it.',
   aboutTeam: 'Built for Tatweer Hackathon, Track 1: Environment.',
   viewSource: 'View formulas and sources',
 } as const;
@@ -687,8 +687,8 @@ const ar: Record<StringKey, string> = {
   aboutModel: 'يعتمد على علوم الري المنشورة: قيم تحمّل المحاصيل للملوحة (ماس وهوفمان، 1977) وطريقة احتياج الغسيل في نشرة الفاو للري والصرف رقم 29. هو يتنبأ ويُعلِم، وليس قياسًا.',
   aboutPrivacyTitle: 'الخصوصية',
   aboutPrivacy: 'لا حسابات ولا أسماء ولا أرقام هواتف ولا بريد إلكتروني. تُحذف بيانات الصور (مثل الموقع) قبل الرفع. تُراجَع البلاغات قبل ظهورها للعامة.',
-  aboutOpenTitle: 'مفتوح المصدر',
-  aboutOpen: 'الشيفرة والمعادلات ومصادر البيانات متاحة للجميع للتحقق منها وتحسينها.',
+  aboutOpenTitle: 'شفافية',
+  aboutOpen: 'كل معادلة وافتراض ومصدر وراء نموذج المزرعة منشور، ليتحقق منه أي شخص.',
   aboutTeam: 'صُمم لهاكاثون تطوير، المسار الأول: البيئة.',
   viewSource: 'عرض المعادلات والمصادر',
 };
