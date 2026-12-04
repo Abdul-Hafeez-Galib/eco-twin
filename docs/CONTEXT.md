@@ -19,6 +19,8 @@ Use only these figures in the pitch, each with its source. Don't round them up o
 | First green turtle nest in the emirate (2024), on a hawksbill nesting island in Al Dhafra; nesting mid-March to mid-June | [Abu Dhabi Media Office, 2024](https://www.mediaoffice.abudhabi/en/environment/environment-agency-abu-dhabi-records-green-turtle-nest-for-first-time-in-the-emirate/) |
 | Liwa strategic water reserve: desalinated water stored in the aquifer under Liwa for emergencies (completed 2018). Press figures, not on a current official page | [Gulf News, 2018](https://gulfnews.com/uae/environment/abu-dhabi-completes-worlds-largest-desalinated-water-reserve-1.2157536) |
 
+| Protected areas in Al Dhafra (Nature page): Marawah, Al Yasat (coral, seagrass), Qasr Al Sarab (free-roaming Arabian oryx), Barqa Al Suqoor (houbara breeding), Yaw Al Dibsa (native plants), Al Ramlah (544 km²). Arabian Oryx Protected Area left out: region not stated | [EAD, Sheikh Zayed Protected Areas Network](https://ead.gov.ae/en/discover-our-biodiversity/sheikh-zayed-protected-areas-network) |
+
 ## Contacts (shown on the Nature page and on urgent reports)
 800 555 is the Abu Dhabi Government Contact Centre (TAMM), which the Environment Agency – Abu Dhabi uses for
 violations, pollution, oil spills and wildlife. Emergencies: 999 police, 998 ambulance, 997 civil defence,

@@ -40,3 +40,15 @@ export const NATURE_FACTS: { text: StringKey; source: string; host: string }[] =
     host: 'Gulf News, 2018',
   },
 ];
+
+// Protected areas in Al Dhafra, from the Environment Agency – Abu Dhabi's Sheikh Zayed Protected Areas Network page.
+// The Arabian Oryx Protected Area is left out: the page doesn't say which region it is in.
+export const PROTECTED_AREAS_SOURCE = 'https://ead.gov.ae/en/discover-our-biodiversity/sheikh-zayed-protected-areas-network';
+export const PROTECTED_AREAS: { name: StringKey; what: StringKey; sea: boolean }[] = [
+  { name: 'paMarawah', what: 'paMarawahWhat', sea: true },
+  { name: 'paYasat', what: 'paYasatWhat', sea: true },
+  { name: 'paSarab', what: 'paSarabWhat', sea: false },
+  { name: 'paSuqoor', what: 'paSuqoorWhat', sea: false },
+  { name: 'paDibsa', what: 'paDibsaWhat', sea: false },
+  { name: 'paRamlah', what: 'paRamlahWhat', sea: false },
+];

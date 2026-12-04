@@ -1,10 +1,10 @@
-import { Car, ExternalLink, Fish, Leaf, Megaphone, Phone, Sprout, Tent, Waves } from 'lucide-react';
+import { Car, ExternalLink, Fish, Leaf, Megaphone, Mountain, Phone, ShieldCheck, Sprout, Tent, Waves } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { go } from '../../lib/route';
 import type { Category } from '../../lib/types';
 import { Card, SectionTitle } from '../../components/ui';
-import { NATURE_FACTS } from '../../lib/contacts';
+import { NATURE_FACTS, PROTECTED_AREAS, PROTECTED_AREAS_SOURCE } from '../../lib/contacts';
 import { ContactList } from '../../components/ContactList';
 
 const SECTIONS: { title: StringKey; Icon: typeof Car; tips: StringKey[]; report: Category; tint: string }[] = [
@@ -72,6 +72,33 @@ export default function GuidePage() {
           </ul>
         </Card>
       </div>
+
+      <Card className="mt-5 p-5">
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <ShieldCheck className="size-5 text-brand" /> {t('paTitle')}
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted">{t('paIntro')}</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {PROTECTED_AREAS.map((a) => {
+            const Icon = a.sea ? Waves : Mountain;
+            return (
+              <li key={a.name} className="flex gap-3 rounded-xl border border-line bg-bg p-3">
+                <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${a.sea ? 'bg-[#d8ecee] text-[#1f5d66] dark:bg-[#16343a] dark:text-[#9fd3da]' : 'bg-[#efe2c8] text-[#7a5a22] dark:bg-[#3a2f1f] dark:text-[#e3c48f]'}`}>
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">{t(a.name)}</span>
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{t(a.sea ? 'paSea' : 'paLand')}</span>
+                  <span className="mt-1 block text-sm leading-snug">{t(a.what)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <a href={PROTECTED_AREAS_SOURCE} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+          {t('sourceLabel')}: <span dir="ltr">EAD</span> <ExternalLink className="size-3" />
+        </a>
+      </Card>
     </div>
   );
 }
