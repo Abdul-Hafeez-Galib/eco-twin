@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Play, RotateCcw, Share2, Sprout } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Play, Printer, RotateCcw, Share2, Sprout } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
@@ -11,6 +11,7 @@ import { shareCard } from '../../lib/card';
 import { Card, SectionTitle, Stat } from '../../components/ui';
 import { REPO_URL } from '../about/AboutSheet';
 import { SoilScene } from './SoilScene';
+import { FarmReport } from './FarmReport';
 
 const LF_OPTIONS: { value: number; label: StringKey }[] = [
   { value: 0.05, label: 'lfLow' },
@@ -112,8 +113,27 @@ export default function FarmPage() {
       linkTo('farm'),
     ).catch(() => undefined);
 
+  const extraAdvice = [
+    ...(!result.alreadyOk && result.feasible ? [t('adviceDrainage')] : []),
+    ...(!result.alreadyOk && blendNeed !== 0
+      ? [blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 100) })]
+      : []),
+  ];
+
   return (
     <div>
+      <FarmReport
+        crop={crop}
+        ecwInput={inputs.ecw}
+        ecw={ecw}
+        blend={inputs.blend ? { share: inputs.share, ec: inputs.ec2 } : null}
+        lf={inputs.lf}
+        soil={soilNum != null && Number.isFinite(soilNum) ? soilNum : null}
+        result={result}
+        advice={advice.text}
+        extraAdvice={extraAdvice}
+      />
+      <div className="print:hidden">
       <SectionTitle icon={<Sprout className="size-5" />} title={t('farmTitle')} intro={t('farmIntro')} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
@@ -321,12 +341,9 @@ export default function FarmPage() {
             </div>
             <ul className="mt-4 space-y-1.5 text-sm text-muted">
               <li>{t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) })}</li>
-              {!result.alreadyOk && result.feasible && <li>{t('adviceDrainage')}</li>}
-              {!result.alreadyOk && blendNeed !== 0 && (
-                <li className="font-semibold text-ink">
-                  {blendNeed === null ? t('adviceBlendNo') : t('adviceBlend', { pct: Math.ceil(blendNeed * 100) })}
-                </li>
-              )}
+              {extraAdvice.map((a, i) => (
+                <li key={a} className={i === extraAdvice.length - 1 && blendNeed !== 0 ? 'font-semibold text-ink' : ''}>{a}</li>
+              ))}
             </ul>
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={onShare} className="btn-soft">
@@ -335,6 +352,9 @@ export default function FarmPage() {
               <button type="button" onClick={onShareImage} className="btn-soft">
                 <ImageDown className="size-4" /> {t('shareImage')}
               </button>
+              <button type="button" onClick={() => window.print()} className="btn-soft">
+                <Printer className="size-4" /> {t('printReport')}
+              </button>
               <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                 <Info className="size-4" /> {t('howItWorks')}
               </a>
@@ -342,6 +362,7 @@ export default function FarmPage() {
             <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">{t('disclaimer')}</p>
           </Card>
         </div>
+      </div>
       </div>
     </div>
   );

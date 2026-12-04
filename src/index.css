@@ -105,3 +105,16 @@
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }
+
+/* Printing the farm report: plain white page, A4 margins. */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

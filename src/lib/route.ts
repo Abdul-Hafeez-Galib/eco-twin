@@ -2,7 +2,7 @@
 // Hash URLs work on any static host and can be shared as links.
 import { useSyncExternalStore } from 'react';
 
-export const TABS = ['farm', 'report', 'cleanups', 'guide'] as const;
+export const TABS = ['farm', 'report', 'cleanups', 'guide', 'admin'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface Route {

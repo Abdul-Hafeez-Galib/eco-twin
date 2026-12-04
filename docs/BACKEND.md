@@ -41,6 +41,23 @@ what they do, and an optional comment. No names or contact details.
 - The app shows only the total count and average rating, from `feedback_summary()`.
 - Export the table as CSV for the final submission's proof section.
 
+## 7. Moderators (review in the app instead of the dashboard)
+Run [`supabase/migrations/0003_moderators.sql`](../supabase/migrations/0003_moderators.sql) once. Then, for each team member:
+1. **Authentication → Users → Add user → Create new user**: their email and a strong password (they keep it
+   in a password manager). Tick "Auto confirm user".
+2. **SQL Editor**, with their email:
+   ```sql
+   insert into public.moderators (user_id) select id from auth.users where email = 'name@example.com';
+   ```
+3. They open the app at `#/admin` (for example https://eco-twin-aldhafra.vercel.app/#/admin) and sign in.
+
+The moderator page has four views: reports to review (approve or hide), reports on the map (mark cleaned),
+clean-ups (publish, mark done with the number of reports cleared, or cancel) and tester feedback (with a CSV
+download for the submission). Moderators cannot delete anything from the app.
+
+Recommended: **Authentication → Sign In / Providers → turn off "Allow new users to sign up"**. Signing up never
+gives moderator rights (only the owner adds rows to `moderators`), but there is no reason to allow it.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).

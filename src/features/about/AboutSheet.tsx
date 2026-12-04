@@ -1,11 +1,11 @@
-import { ExternalLink, FlaskConical, Github, MessageSquareHeart, ShieldCheck, Star } from 'lucide-react';
+import { ExternalLink, FlaskConical, Github, MessageSquareHeart, PlayCircle, ShieldCheck, Star } from 'lucide-react';
 import { Sheet } from '../../components/ui';
 import { useI18n } from '../../i18n/useI18n';
 import { useData } from '../../lib/data';
 
 export const REPO_URL = 'https://github.com/Abdul-Hafeez-Galib/eco-twin';
 
-export function AboutSheet({ open, onClose, onFeedback }: { open: boolean; onClose: () => void; onFeedback: () => void }) {
+export function AboutSheet({ open, onClose, onFeedback, onIntro }: { open: boolean; onClose: () => void; onFeedback: () => void; onIntro: () => void }) {
   const { t, num } = useI18n();
   const { feedback } = useData();
   const items = [
@@ -37,6 +37,9 @@ export function AboutSheet({ open, onClose, onFeedback }: { open: boolean; onClo
       </ul>
       <button type="button" onClick={onFeedback} className="btn-primary mt-6 w-full">
         <MessageSquareHeart className="size-4" /> {t('feedbackTitle')}
+      </button>
+      <button type="button" onClick={onIntro} className="btn-soft mt-3 w-full">
+        <PlayCircle className="size-4" /> {t('introAgain')}
       </button>
       <a href={`${REPO_URL}/blob/main/docs/MODEL.md`} target="_blank" rel="noopener noreferrer" className="btn-soft mt-3 w-full">
         {t('viewSource')} <ExternalLink className="size-4" />

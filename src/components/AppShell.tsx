@@ -7,6 +7,8 @@ import { go, useRoute, type Tab } from '../lib/route';
 import { useData } from '../lib/data';
 import { AboutSheet } from '../features/about/AboutSheet';
 import { FeedbackSheet } from '../features/feedback/FeedbackSheet';
+import { IntroSheet } from '../features/intro/IntroSheet';
+import { storage } from '../lib/storage';
 
 const NAV: { tab: Tab; label: StringKey; short: StringKey; Icon: typeof Sprout }[] = [
   { tab: 'farm', label: 'tabFarm', short: 'tabFarm', Icon: Sprout },
@@ -21,11 +23,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { online } = useData();
   const [about, setAbout] = useState(false);
   const [feedback, setFeedback] = useState(false);
+  // First visit: a short welcome, but not when someone opens a shared link to a specific place.
+  const [intro, setIntro] = useState(() => !storage.getJSON<boolean>('intro.v1', false) && tab === 'farm');
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
 
   return (
     <div className="min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 print:hidden border-b border-line/70 bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <a href="#/farm" className="flex min-w-0 items-center gap-2.5" aria-label={t('appName')}>
             <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="size-9 shrink-0" />
@@ -92,11 +96,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">{children}</main>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <div className="grid grid-cols-4">
           {NAV.map(({ tab: id, short, Icon }) => {
@@ -126,8 +130,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           setAbout(false);
           setFeedback(true);
         }}
+        onIntro={() => {
+          setAbout(false);
+          setIntro(true);
+        }}
       />
       <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} />
+      <IntroSheet
+        open={intro}
+        onClose={() => {
+          setIntro(false);
+          storage.setJSON('intro.v1', true);
+        }}
+      />
     </div>
   );
 }

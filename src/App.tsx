@@ -9,6 +9,7 @@ const FarmPage = lazy(() => import('./features/farm/FarmPage'));
 const ReportPage = lazy(() => import('./features/reports/ReportPage'));
 const CleanupsPage = lazy(() => import('./features/cleanups/CleanupsPage'));
 const GuidePage = lazy(() => import('./features/guide/GuidePage'));
+const AdminPage = lazy(() => import('./features/admin/AdminPage')); // #/admin, for moderators; not in the menu
 
 function Loading() {
   return (
@@ -33,6 +34,7 @@ export function App() {
           {tab === 'report' && <ReportPage />}
           {tab === 'cleanups' && <CleanupsPage />}
           {tab === 'guide' && <GuidePage />}
+          {tab === 'admin' && <AdminPage />}
         </Suspense>
       </ErrorBoundary>
     </AppShell>
