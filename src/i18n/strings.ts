@@ -63,6 +63,7 @@ const en = {
   dsm: 'dS/m',
   sceneLabel: '3D view of soil layers. Drag to rotate.',
   dragHint: 'Drag to rotate',
+  editInputs: 'Enter your own water and crop',
   share: 'Share',
   shareFarmText: 'My {crop} farm in 5 years: {cur} yield with current watering, {rec} with the recommended watering. Try it:',
 
@@ -414,6 +415,7 @@ const ar: Record<StringKey, string> = {
   dsm: 'ديسي سيمنز/م',
   sceneLabel: 'عرض ثلاثي الأبعاد لطبقات التربة. اسحب للتدوير.',
   dragHint: 'اسحب للتدوير',
+  editInputs: 'أدخل مياهك ومحصولك',
   share: 'مشاركة',
   shareFarmText: 'مزرعة {crop} بعد 5 سنوات: إنتاج {cur} مع الري الحالي، و{rec} مع الري الموصى به. جرّبه:',
 

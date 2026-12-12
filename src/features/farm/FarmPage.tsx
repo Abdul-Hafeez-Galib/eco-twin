@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Play, Printer, RotateCcw, Share2, Sprout } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, Play, Printer, RotateCcw, Share2, Sprout } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
@@ -173,6 +173,7 @@ export default function FarmPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
         {/* ---------- inputs ---------- */}
         <Card className="order-2 p-5 lg:sticky lg:top-24 lg:order-1">
+          <span id="farm-inputs" className="block scroll-mt-24" aria-hidden="true" />
           <label className="label" htmlFor="ecw">{t('waterEC')}</label>
           <div className="flex items-center gap-3">
             <input
@@ -353,6 +354,11 @@ export default function FarmPage() {
               </div>
               <span className="hidden sm:inline">{t('dragHint')}</span>
             </div>
+            <div className="border-t border-line px-4 py-3 lg:hidden">
+              <button type="button" onClick={() => document.getElementById('farm-inputs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-soft w-full">
+                <Pencil className="size-4" /> {t('editInputs')}
+              </button>
+            </div>
           </Card>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-5">
@@ -377,7 +383,7 @@ export default function FarmPage() {
             <h3 className="text-sm font-bold text-muted">{t('advice')}</h3>
             <div className="mt-2 flex gap-3">
               <advice.Icon className={`mt-0.5 size-6 shrink-0 ${advice.tone === 'good' ? 'text-good' : advice.tone === 'bad' ? 'text-bad' : 'text-brand'}`} />
-              <p className="text-lg font-bold leading-snug">{advice.text}</p>
+              <p className="text-base font-semibold leading-snug sm:text-lg sm:font-bold">{advice.text}</p>
             </div>
             <ul className="mt-4 space-y-1.5 text-sm text-muted">
               <li>{t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) })}</li>

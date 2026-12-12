@@ -26,6 +26,11 @@ export function App() {
     void flushQueue().then(refresh);
   }, []);
 
+  // A new tab opens at the top, not at the scroll position of the previous one.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
   return (
     <AppShell>
       <ErrorBoundary resetKey={tab}>
