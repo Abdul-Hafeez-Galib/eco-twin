@@ -63,6 +63,12 @@ tests: `src/lib/model.test.ts`.
 11. **Extra water in litres**: `extra litres = litres given now × extra % / 100`, from the person's own daily
     amount (for one tree or one area). No farm sizes or water use figures are assumed.
 
+12. **Your well over time**: the person saves their own water tests (date and EC, kept only on the phone). With
+    2+ tests at least 6 months apart, a least-squares straight line gives the change per year, and the same line
+    5 years after the latest test gives a projected EC (never below 0; the simulator button caps it at 20 dS/m).
+    It is a simple projection from the farm's own numbers, not a groundwater model: a well can change faster or
+    slower. Shorter spans are not used because they mostly show season-to-season changes.
+
 ## Crop values
 | Crop | Threshold `a` (dS/m) | Slope `b` (% per dS/m) |
 |---|---|---|

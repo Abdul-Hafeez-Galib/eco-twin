@@ -52,3 +52,11 @@ export const PROTECTED_AREAS: { name: StringKey; what: StringKey; sea: boolean }
   { name: 'paDibsa', what: 'paDibsaWhat', sea: false },
   { name: 'paRamlah', what: 'paRamlahWhat', sea: false },
 ];
+
+// Heat safety, from the Ministry of Human Resources and Emiratisation (midday break) and the Abu Dhabi Public
+// Health Centre "Safety in Heat" programme (water and heat illness first aid), read December 2026.
+export const HEAT_TIPS: StringKey[] = ['heatBreak', 'heatWater', 'heatExhaustion', 'heatStroke'];
+export const HEAT_SOURCES: { url: string; host: string }[] = [
+  { url: 'https://www.mohre.gov.ae/en/media-center/awareness-and-guidance/midday-break.aspx', host: 'MoHRE' },
+  { url: 'https://www.adphc.gov.ae/en/Public-Health-Programs/Injury-Prevention/Safety-in-Heat', host: 'ADPHC' },
+];

@@ -10,7 +10,7 @@
 3. **Print or save PDF** turns the result into a one-page report a farmer can take to an agriculture advisor.
 4. **Report** a problem on the Al Dhafra map (pins or heatmap). Reports appear after a moderator approves them.
 5. **Clean-ups** shows hotspots, planned clean-ups people can join, and a weekly summary to share as an image.
-6. **Nature**: who to call (tap-to-call), mangroves and turtles, protected areas in Al Dhafra, each fact with its source.
+6. **Nature**: who to call (tap-to-call), mangroves and turtles, protected areas in Al Dhafra, heat safety (MoHRE, ADPHC), each fact with its source.
    Choose **Oil or chemical spill** on the Report form to see the same numbers offered right away.
 7. **Feedback** (top bar): the anonymous tester survey behind our proof numbers.
 
@@ -18,10 +18,10 @@
 | Track idea | In Eco Twin |
 |---|---|
 | Help farms use water better or stop their soil turning salty | **Core.** Farm simulator: 5-year salt build-up, extra water needed, blending with better water, which of 14 FAO-listed crops suit this water, a one-line answer with plain-word help, extra water in litres, advice read aloud, printable advice |
-| Spot pollution early (oil sheens, beach waste) and alert the right people | Reports with photo and map (oil, marine, dumping); tap-to-call 800 555 and Coast Guard 996 shown for urgent reports |
+| Spot pollution early (oil sheens, beach waste) and alert the right people | Reports with photo and map (oil, marine, dumping); tap-to-call 800 555 and Coast Guard 996 shown for urgent reports; after sending, a "Let the right people know" card with the right numbers, the exact place to read out, and a share button |
 | Track and protect marine life or desert animals | Wildlife and **mangrove damage** reports; printable QR posters for a site that open the report form there; mangrove planting sites on the map (from EAD, Abu Dhabi Media Office and UNESCO); mangrove, turtle and desert guidance; how to report stranded turtles and nests |
 | Help visitors and residents keep beaches and campsites clean | Hotspots, clean-up missions people join, weekly summary to share, coast, desert and camping tips |
-| Make backup water available when supply is at risk | Partly: blending advice shows how far a better water source (for example desalinated) stretches |
+| Make backup water available when supply is at risk | Partly: blending advice shows how far a better water source (for example desalinated) stretches; "Your well over time" tracks a farm's own water tests and warns if the well is getting saltier |
 | Turn environmental data into action | Every screen ends in an action: change watering, mix water, report, join a clean-up, call the right number |
 
 ## Evidence by criterion

@@ -173,6 +173,8 @@ async function send(q: QueuedReport): Promise<'sent' | 'retry' | 'drop'> {
 }
 
 let flushing: Promise<void> | null = null;
+/** Reports a database rule refused, so the form can say so instead of "sent". */
+const dropped = new Set<string>();
 export function flushQueue(): Promise<void> {
   if (!supabase || !state.online || !state.queue.length) return Promise.resolve();
   if (flushing) return flushing;
@@ -193,6 +195,7 @@ export function flushQueue(): Promise<void> {
       const queue = state.queue.filter((x) => x.id !== q.id);
       storage.setJSON(K.queue, queue);
       if (result === 'drop') {
+        dropped.add(q.id);
         // Rejected by a database rule (for example outside Al Dhafra): stop showing it as waiting.
         const mine = state.mine.filter((x) => x.id !== q.id);
         storage.setJSON(K.mine, mine.map((m) => ({ ...m, photoUrl: null })));
@@ -207,7 +210,7 @@ export function flushQueue(): Promise<void> {
   return flushing;
 }
 
-export type SubmitResult = 'sent' | 'queued' | 'local';
+export type SubmitResult = 'sent' | 'queued' | 'local' | 'rejected';
 
 export async function submitReport(q: QueuedReport): Promise<SubmitResult> {
   const queue = [...state.queue, q];
@@ -223,6 +226,7 @@ export async function submitReport(q: QueuedReport): Promise<SubmitResult> {
   if (!supabase) return 'local';
   if (!state.online) return 'queued';
   await flushQueue();
+  if (dropped.delete(q.id)) return 'rejected';
   return state.queue.some((x) => x.id === q.id) ? 'queued' : 'sent';
 }
 

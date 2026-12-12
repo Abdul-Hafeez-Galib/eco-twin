@@ -1,10 +1,10 @@
-import { Car, ExternalLink, Fish, Leaf, Megaphone, Mountain, Phone, ShieldCheck, Sprout, Tent, Waves } from 'lucide-react';
+import { Car, ExternalLink, Sun, Fish, Leaf, Megaphone, Mountain, Phone, ShieldCheck, Sprout, Tent, Waves } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { go } from '../../lib/route';
 import type { Category } from '../../lib/types';
 import { Card, SectionTitle } from '../../components/ui';
-import { NATURE_FACTS, PROTECTED_AREAS, PROTECTED_AREAS_SOURCE } from '../../lib/contacts';
+import { HEAT_SOURCES, HEAT_TIPS, NATURE_FACTS, PROTECTED_AREAS, PROTECTED_AREAS_SOURCE } from '../../lib/contacts';
 import { ContactList } from '../../components/ContactList';
 
 const SECTIONS: { title: StringKey; Icon: typeof Car; tips: StringKey[]; report: Category; tint: string }[] = [
@@ -98,6 +98,27 @@ export default function GuidePage() {
         <a href={PROTECTED_AREAS_SOURCE} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
           {t('sourceLabel')}: <span dir="ltr">EAD</span> <ExternalLink className="size-3" />
         </a>
+      </Card>
+
+      <Card className="mt-5 p-5">
+        <h3 className="flex items-center gap-2 font-bold">
+          <Sun className="size-5 text-accent" /> {t('heatTitle')}
+        </h3>
+        <ul className="mt-3 space-y-2.5">
+          {HEAT_TIPS.map((k) => (
+            <li key={k} className="flex gap-2 text-sm leading-relaxed">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+              {t(k)}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+          {HEAT_SOURCES.map((s) => (
+            <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+              {t('sourceLabel')}: <span dir="ltr">{s.host}</span> <ExternalLink className="size-3" />
+            </a>
+          ))}
+        </div>
       </Card>
     </div>
   );

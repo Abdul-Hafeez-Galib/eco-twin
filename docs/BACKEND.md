@@ -77,6 +77,10 @@ A determined attacker could still get around this; a CAPTCHA would be the next s
 Run [`supabase/migrations/0007_mangrove_category.sql`](../supabase/migrations/0007_mangrove_category.sql) once, **before**
 deploying the app version that offers "Mangrove damage". It adds `mangrove` to the allowed report categories.
 
+## 11. Invasive plants and dead animal categories
+Run [`supabase/migrations/0008_more_categories.sql`](../supabase/migrations/0008_more_categories.sql) once, **before**
+deploying the app version that offers them. It adds `invasive` and `carcass` to the allowed report categories.
+
 ## Privacy
 - No accounts, names, emails or phone numbers are collected.
 - Photos are resized and re-encoded on the phone before upload, which removes hidden metadata (EXIF and GPS).

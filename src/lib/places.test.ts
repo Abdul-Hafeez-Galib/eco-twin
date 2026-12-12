@@ -86,3 +86,19 @@ describe('QR poster', () => {
     expect(m[n - 1]![0]).toBe(true);
   });
 });
+
+describe('alert after a report', () => {
+  it('only uses official numbers from the contacts list', async () => {
+    const { ALERT_CONTACTS } = await import('./alert');
+    const { CONTACTS } = await import('./contacts');
+    const known = new Set(CONTACTS.map((c) => c.tel));
+    for (const tels of Object.values(ALERT_CONTACTS)) for (const tel of tels ?? []) expect(known.has(tel)).toBe(true);
+  });
+
+  it('shares the place with coordinates and a map link', async () => {
+    const { alertShare } = await import('./alert');
+    const s = alertShare({ lat: 24.2865, lng: 53.2594 }, 'Oil spill', 'Near Al Mirfa');
+    expect(s.text).toBe('Oil spill · Near Al Mirfa (24.28650, 53.25940)');
+    expect(s.url).toContain('24.28650,53.25940');
+  });
+});

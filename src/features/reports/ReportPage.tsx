@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, Leaf, LocateFixed, MapPin, MapPinPlus, Megaphone, QrCode, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, Leaf, LocateFixed, MapPin, MapPinPlus, Megaphone, QrCode, Send, Share2, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -14,17 +14,13 @@ import { renderPoster } from '../../lib/poster';
 import { shareImage } from '../../lib/card';
 import { linkTo } from '../../lib/route';
 import { nearestPlace } from '../../lib/places';
+import { ALERT_CONTACTS, alertShare, coordsText } from '../../lib/alert';
+import { shareText } from '../../lib/share';
 
 const catKey = (c: Category) => `cat_${c}` as StringKey;
 
 // Problems that may need the authorities, not only volunteers: show tap-to-call numbers.
-const URGENT: Partial<Record<Category, string[]>> = {
-  oil: ['800555', '996'],
-  marine: ['800555', '996'],
-  wildlife: ['800555'],
-  mangrove: ['800555'],
-  dumping: ['800555', '+97128988888'],
-};
+const URGENT = ALERT_CONTACTS;
 
 const WARN_MSGS = new Set<StringKey>(['outsideArea', 'outsideAreaYou', 'locationFail', 'locationDenied', 'locationRough']);
 
@@ -72,7 +68,10 @@ export default function ReportPage() {
   const site = siteId ? MANGROVE_SITES.find((m) => m.id === siteId) : undefined;
 
   // A printable QR poster: scanning it opens this page with the place already pinned.
+  const [posterState, setPosterState] = useState<'idle' | 'busy' | 'fail'>('idle');
   const makePoster = (p: { lat: number; lng: number }, placeName?: string) => {
+    if (posterState === 'busy') return;
+    setPosterState('busy');
     const at = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
     const url = linkTo('report', { at, pin: '1' });
     void renderPoster({
@@ -84,7 +83,7 @@ export default function ReportPage() {
       rtl: lang === 'ar',
     })
       .then((blob) => shareImage(blob, 'eco-twin-qr-poster.png', t('posterShare'), url))
-      .catch(() => undefined);
+      .then(() => setPosterState('idle'), () => setPosterState('fail'));
   };
 
   const pick = (rawLat: number, rawLng: number) => {
@@ -101,6 +100,7 @@ export default function ReportPage() {
     setPicked({ lat, lng });
     setLocMsg('locationSet');
     setResult(null);
+    setLastSent(null);
   };
 
   // A QR poster link (#/report?at=…&pin=1) opens the form with that place already pinned.
@@ -141,6 +141,11 @@ export default function ReportPage() {
     }
   };
 
+  // The last report sent from this phone, so the person can alert the right people straight away.
+  const [lastSent, setLastSent] = useState<{ lat: number; lng: number; category: Category } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!picked) {
@@ -159,6 +164,9 @@ export default function ReportPage() {
     });
     setSending(false);
     setResult(r);
+    setCopied(false);
+    if (r === 'rejected') return; // keep what they entered so they can fix it and try again
+    setLastSent({ lat: picked.lat, lng: picked.lng, category });
     setPicked(null);
     setDescription('');
     setPhoto(null);
@@ -171,6 +179,7 @@ export default function ReportPage() {
     queued: { key: 'queued', tone: 'text-ink bg-accent/15', Icon: Clock },
     local: { key: 'savedLocal', tone: 'text-ink bg-accent/15', Icon: Clock },
     noLocation: { key: 'noLocation', tone: 'text-bad bg-bad/10', Icon: MapPin },
+    rejected: { key: 'rejected', tone: 'text-bad bg-bad/10', Icon: AlertTriangle },
   };
 
   return (
@@ -273,8 +282,8 @@ export default function ReportPage() {
                   >
                     <Megaphone className="size-4" /> {t('mangroveReport')}
                   </button>
-                  <button type="button" className="btn-ghost mt-2 w-full" onClick={() => makePoster(site, site.name[lang])}>
-                    <QrCode className="size-4" /> {t('posterButton')}
+                  <button type="button" className="btn-ghost mt-2 w-full" onClick={() => makePoster(site, site.name[lang])} disabled={posterState === 'busy'}>
+                    <QrCode className="size-4" /> {posterState === 'busy' ? t('posterMaking') : t('posterButton')}
                   </button>
                 </Card>
               </div>
@@ -354,10 +363,11 @@ export default function ReportPage() {
                 {picked && <span className="font-normal text-muted tabular-nums" dir="ltr">({num(picked.lat, 4)}, {num(picked.lng, 4)})</span>}
               </p>
               {picked && (
-                <button type="button" onClick={() => makePoster(picked)} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-brand hover:bg-brand-soft">
-                  <QrCode className="size-4" /> {t('posterButton')}
+                <button type="button" onClick={() => makePoster(picked)} disabled={posterState === 'busy'} className="disabled:opacity-60 mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-brand hover:bg-brand-soft">
+                  <QrCode className="size-4" /> {posterState === 'busy' ? t('posterMaking') : t('posterButton')}
                 </button>
               )}
+              {posterState === 'fail' && <p className="hint font-semibold text-bad" role="alert">{t('posterFail')}</p>}
             </div>
 
             <div className="mt-5">
@@ -410,6 +420,38 @@ export default function ReportPage() {
                 {t(resultMsg[result].key)}
               </p>
             )}
+            {lastSent && (result === 'sent' || result === 'queued' || result === 'local') && (() => {
+              const near = t('posterNear', { place: nearestPlace(lastSent, lang) });
+              const what = t(catKey(lastSent.category));
+              const tels = ALERT_CONTACTS[lastSent.category];
+              const share = alertShare(lastSent, what, near);
+              return (
+                <div className="mt-3 rounded-2xl border border-line bg-bg p-4" aria-live="polite">
+                  <p className="flex items-center gap-2 font-bold"><Megaphone className="size-4 text-brand" /> {t('alertTitle')}</p>
+                  <p className="mt-1 text-sm leading-snug text-muted">{tels ? t('alertCall') : t('alertShareOnly')}</p>
+                  <div className="mt-3 flex items-center gap-2 rounded-xl bg-brand-soft px-3 py-2">
+                    <MapPin className="size-4 shrink-0 text-brand" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-muted">{t('alertPlace')} · {near}</p>
+                      <p className="font-bold tabular-nums" dir="ltr">{coordsText(lastSent)}</p>
+                    </div>
+                    {canCopy && <button
+                      type="button"
+                      className="min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold text-brand hover:bg-card"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(`${near} (${coordsText(lastSent)}) ${share.url}`).then(() => setCopied(true), () => undefined);
+                      }}
+                    >
+                      {copied ? t('alertCopied') : t('alertCopy')}
+                    </button>}
+                  </div>
+                  {tels && <ContactList only={tels} />}
+                  <button type="button" className="btn-soft mt-3 w-full" onClick={() => void shareText(share.text, share.url)}>
+                    <Share2 className="size-4" /> {t('alertShare')}
+                  </button>
+                </div>
+              );
+            })()}
             {data.queue.length > 0 && <p className="hint mt-3">{t('queueCount', { n: data.queue.length })}</p>}
           </form>
         </Card>
