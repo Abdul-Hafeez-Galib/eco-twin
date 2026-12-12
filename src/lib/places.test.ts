@@ -46,3 +46,28 @@ describe('reporting area', () => {
     expect(inArea(0, 0)).toBe(false); // a broken link like ?at=, must not count as inside
   });
 });
+
+describe('mangrove sites', () => {
+  it('are all inside Al Dhafra, named in both languages, with an official https source', async () => {
+    const { MANGROVE_SITES } = await import('./mangroves');
+    expect(MANGROVE_SITES.length).toBeGreaterThan(0);
+    for (const s of MANGROVE_SITES) {
+      expect(inArea(s.lat, s.lng)).toBe(true);
+      expect(s.name.en.length).toBeGreaterThan(0);
+      expect(s.name.ar.length).toBeGreaterThan(0);
+      expect(s.sources.length).toBeGreaterThan(0);
+      for (const src of s.sources) expect(src.url.startsWith('https://')).toBe(true);
+    }
+  });
+});
+
+describe('report categories', () => {
+  it('every category has a colour and a label in both languages', async () => {
+    const { CATEGORIES, CATEGORY_COLORS } = await import('./types');
+    for (const c of CATEGORIES) {
+      expect(CATEGORY_COLORS[c]).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(STRINGS.en[`cat_${c}` as keyof typeof STRINGS.en]).toBeTruthy();
+      expect(STRINGS.ar[`cat_${c}` as keyof typeof STRINGS.ar]).toBeTruthy();
+    }
+  });
+});

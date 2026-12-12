@@ -19,7 +19,7 @@
 |---|---|
 | Help farms use water better or stop their soil turning salty | **Core.** Farm simulator: 5-year salt build-up, extra water needed, blending with better water, which crops suit this water, extra water in litres, advice read aloud, printable advice |
 | Spot pollution early (oil sheens, beach waste) and alert the right people | Reports with photo and map (oil, marine, dumping); tap-to-call 800 555 and Coast Guard 996 shown for urgent reports |
-| Track and protect marine life or desert animals | Wildlife reports; mangrove, turtle and desert guidance; how to report stranded turtles and nests |
+| Track and protect marine life or desert animals | Wildlife and **mangrove damage** reports; mangrove planting sites on the map (from EAD, Abu Dhabi Media Office and UNESCO); mangrove, turtle and desert guidance; how to report stranded turtles and nests |
 | Help visitors and residents keep beaches and campsites clean | Hotspots, clean-up missions people join, weekly summary to share, coast, desert and camping tips |
 | Make backup water available when supply is at risk | Partly: blending advice shows how far a better water source (for example desalinated) stretches |
 | Turn environmental data into action | Every screen ends in an action: change watering, mix water, report, join a clean-up, call the right number |

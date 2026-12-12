@@ -1,4 +1,4 @@
-export const CATEGORIES = ['litter', 'dumping', 'oil', 'wildlife', 'water', 'offroad', 'marine', 'other'] as const;
+export const CATEGORIES = ['litter', 'dumping', 'oil', 'wildlife', 'water', 'offroad', 'marine', 'mangrove', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_COLORS: Record<Category, string> = {
@@ -9,6 +9,7 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   water: '#2f7dbf',
   offroad: '#d0703a',
   marine: '#1f9aa6',
+  mangrove: '#14532d',
   other: '#7a6fa8',
 };
 

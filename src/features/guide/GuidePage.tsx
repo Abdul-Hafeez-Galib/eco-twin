@@ -10,7 +10,7 @@ import { ContactList } from '../../components/ContactList';
 const SECTIONS: { title: StringKey; Icon: typeof Car; tips: StringKey[]; report: Category; tint: string }[] = [
   { title: 'guideDesert', Icon: Car, tips: ['d1', 'd2', 'd3', 'd4'], report: 'offroad', tint: 'from-[#e9d6b1] to-[#f6ecd8] dark:from-[#3a2f1f] dark:to-[#221c14]' },
   { title: 'guideCoast', Icon: Fish, tips: ['c1', 'c2', 'c3', 'c4'], report: 'marine', tint: 'from-[#cfe7ea] to-[#eaf5f4] dark:from-[#16343a] dark:to-[#132225]' },
-  { title: 'guideMangroves', Icon: Sprout, tips: ['m1', 'm2', 'm3', 'm4'], report: 'wildlife', tint: 'from-[#cfe6d6] to-[#e8f4ee] dark:from-[#17352a] dark:to-[#12231c]' },
+  { title: 'guideMangroves', Icon: Sprout, tips: ['m1', 'm2', 'm3', 'm4'], report: 'mangrove', tint: 'from-[#cfe6d6] to-[#e8f4ee] dark:from-[#17352a] dark:to-[#12231c]' },
   { title: 'guideCamp', Icon: Tent, tips: ['k1', 'k2', 'k3', 'k4'], report: 'litter', tint: 'from-[#dbead8] to-[#eff6ec] dark:from-[#1f3322] dark:to-[#162117]' },
 ];
 

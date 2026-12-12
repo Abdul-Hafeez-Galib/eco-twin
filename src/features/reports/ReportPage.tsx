@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, Leaf, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -9,6 +9,7 @@ import { CATEGORIES, CATEGORY_COLORS, inArea, type Category, type Report } from 
 import { Card, SectionTitle, Segmented } from '../../components/ui';
 import { MapView } from './MapView';
 import { ContactList } from '../../components/ContactList';
+import { MANGROVE_SITES } from '../../lib/mangroves';
 
 const catKey = (c: Category) => `cat_${c}` as StringKey;
 
@@ -17,6 +18,7 @@ const URGENT: Partial<Record<Category, string[]>> = {
   oil: ['800555', '996'],
   marine: ['800555', '996'],
   wildlife: ['800555'],
+  mangrove: ['800555'],
   dumping: ['800555', '+97128988888'],
 };
 
@@ -62,9 +64,12 @@ export default function ReportPage() {
   const all: Report[] = useMemo(() => [...data.reports, ...data.mine], [data.reports, data.mine]);
   const shown = useMemo(() => all.filter((r) => filter === 'all' || r.category === filter), [all, filter]);
   const sel = selected ? all.find((r) => r.id === selected) : null;
+  const [siteId, setSiteId] = useState<string | null>(null);
+  const site = siteId ? MANGROVE_SITES.find((m) => m.id === siteId) : undefined;
 
   const pick = (rawLat: number, rawLng: number) => {
     setSelected(null);
+    setSiteId(null);
     // Check the rounded point: that is what is sent, and the database checks it again.
     const lat = +rawLat.toFixed(5);
     const lng = +rawLng.toFixed(5);
@@ -165,11 +170,15 @@ export default function ReportPage() {
                 <option key={c} value={c}>{t(catKey(c))}</option>
               ))}
             </select>
-            <span className="ms-auto text-sm font-semibold text-muted">{t('reportCount', { n: shown.length })}</span>
+            <span className="ms-auto inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
+              <span className="size-2.5 rounded-full" style={{ background: CATEGORY_COLORS.mangrove, boxShadow: '0 0 0 2px #bbf7d0' }} aria-hidden="true" />
+              {t('mangroveSites')}
+            </span>
+            <span className="text-sm font-semibold text-muted">{t('reportCount', { n: shown.length })}</span>
           </div>
 
           <div className="relative h-[min(62vh,560px)] min-h-[340px]">
-            {shown.length === 0 && !sel && !picked && (
+            {shown.length === 0 && !sel && !site && !picked && (
               <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex justify-center">
                 <div className="pointer-events-auto flex max-w-sm items-center gap-3 rounded-2xl border border-line bg-card/95 p-3 shadow-card backdrop-blur">
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -192,7 +201,55 @@ export default function ReportPage() {
                 </div>
               </div>
             )}
-            <MapView lang={lang} reports={shown} mode={mode} picked={picked} focus={focus} onPick={pick} onSelect={setSelected} ariaLabel={t('showMap')} />
+            <MapView lang={lang} reports={shown} mode={mode} picked={picked} focus={focus} onPick={pick}
+              onSelect={(id) => {
+                setSiteId(null);
+                setSelected(id);
+              }}
+              onSiteSelect={(id) => {
+                setSelected(null);
+                setSiteId(id);
+              }}
+              ariaLabel={t('showMap')} />
+            {site && (
+              <div className="absolute inset-x-3 bottom-3 z-10 sm:inset-x-auto sm:start-3 sm:w-80">
+                <Card className="p-4">
+                  <div className="flex items-start gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl text-white" style={{ background: CATEGORY_COLORS.mangrove }}>
+                      <Leaf className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold">{site.name[lang]}</h3>
+                      <p className="text-xs font-semibold text-good">{t('mangroveSite')}</p>
+                    </div>
+                    <button type="button" onClick={() => setSiteId(null)} aria-label={t('close')} className="grid size-8 place-items-center rounded-full hover:bg-bg">
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted">{t('mangroveApprox')}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    {t('sourceLabel')}:{' '}
+                    {site.sources.map((src, i) => (
+                      <span key={src.url}>
+                        {i > 0 && ' · '}
+                        <a href={src.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">{src.host}</a>
+                      </span>
+                    ))}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-soft mt-3 w-full"
+                    onClick={() => {
+                      setCategory('mangrove');
+                      pick(site.lat, site.lng);
+                      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    <Megaphone className="size-4" /> {t('mangroveReport')}
+                  </button>
+                </Card>
+              </div>
+            )}
             {sel && (
               <div className="absolute inset-x-3 bottom-3 z-10 sm:inset-x-auto sm:start-3 sm:w-80">
                 <Card className="p-4">

@@ -5,6 +5,16 @@ import rtlPluginUrl from '@mapbox/mapbox-gl-rtl-text/mapbox-gl-rtl-text.min.js?u
 import type { Lang } from '../../i18n/strings';
 import { AL_DHAFRA, AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
 import { PLACES } from '../../lib/places';
+import { MANGROVE_SITES } from '../../lib/mangroves';
+
+const MANGROVES: GeoJSON.FeatureCollection = {
+  type: 'FeatureCollection',
+  features: MANGROVE_SITES.map((s) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
+    properties: { id: s.id, en: s.name.en, ar: s.name.ar },
+  })),
+};
 
 const TOWNS: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
@@ -21,7 +31,7 @@ const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 // The map is built around Al Dhafra: it opens framed on the reporting area and can't drift far away.
 // Opening view: the inhabited part of Al Dhafra, from Al Sila and the islands to Liwa and Madinat Zayed.
 const START_BOUNDS: [[number, number], [number, number]] = [
-  [51.7, 23.0],
+  [51.5, 23.0],
   [54.0, 24.55],
 ];
 const PAD = 1.2; // degrees of margin around the area
@@ -84,16 +94,17 @@ interface Props {
   focus: { lat: number; lng: number; zoom?: number } | null;
   onPick: (lat: number, lng: number) => void;
   onSelect: (id: string) => void;
+  onSiteSelect: (id: string) => void;
   ariaLabel: string;
 }
 
-export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, ariaLabel }: Props) {
+export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, onSiteSelect, ariaLabel }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const marker = useRef<maplibregl.Marker | null>(null);
-  const cb = useRef({ onPick, onSelect });
-  cb.current = { onPick, onSelect };
+  const cb = useRef({ onPick, onSelect, onSiteSelect });
+  cb.current = { onPick, onSelect, onSiteSelect };
   const latest = useRef({ lang, reports, mode });
   latest.current = { lang, reports, mode };
 
@@ -148,6 +159,41 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
         },
         paint: { 'text-color': '#1c2623', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
       });
+      // Mangrove planting sites named by official sources (approximate points).
+      map.addSource('mangroves', { type: 'geojson', data: MANGROVES });
+      map.addLayer({
+        id: 'mangrove-dot',
+        type: 'circle',
+        source: 'mangroves',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 7, 12, 12],
+          'circle-color': '#14532d',
+          'circle-opacity': 0.85,
+          'circle-stroke-color': '#bbf7d0',
+          'circle-stroke-width': 3,
+        },
+      });
+      map.addLayer({
+        id: 'mangrove-label',
+        type: 'symbol',
+        source: 'mangroves',
+        layout: {
+          'text-field': ['get', l],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12,
+          'text-offset': [0, 1.2],
+          'text-anchor': 'top',
+          'text-allow-overlap': false,
+        },
+        paint: { 'text-color': '#14532d', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+      });
+      map.on('click', 'mangrove-dot', (e) => {
+        const f = e.features?.[0] as MapGeoJSONFeature | undefined;
+        if (f?.properties?.id) cb.current.onSiteSelect(String(f.properties.id));
+        e.originalEvent.stopPropagation();
+      });
+      map.on('mouseenter', 'mangrove-dot', () => (map.getCanvas().style.cursor = 'pointer'));
+      map.on('mouseleave', 'mangrove-dot', () => (map.getCanvas().style.cursor = ''));
       map.addSource('reports', { type: 'geojson', data: toGeoJSON(r) });
       map.addLayer({
         id: 'reports-heat',
@@ -188,7 +234,7 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     });
 
     map.on('click', (e) => {
-      const hits = ready.current ? map.queryRenderedFeatures(e.point, { layers: ['reports-pins'] }) : [];
+      const hits = ready.current ? map.queryRenderedFeatures(e.point, { layers: ['reports-pins', 'mangrove-dot'] }) : [];
       if (!hits.length) cb.current.onPick(e.lngLat.lat, e.lngLat.lng);
     });
 
@@ -204,6 +250,7 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     if (!map || !ready.current) return;
     applyLanguage(map, lang);
     map.setLayoutProperty('towns-label', 'text-field', ['get', lang]);
+    map.setLayoutProperty('mangrove-label', 'text-field', ['get', lang]);
   }, [lang]);
 
   useEffect(() => {
