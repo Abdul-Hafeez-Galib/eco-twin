@@ -17,7 +17,7 @@
 ## How Eco Twin answers the Track 1 ideas
 | Track idea | In Eco Twin |
 |---|---|
-| Help farms use water better or stop their soil turning salty | **Core.** Farm simulator: 5-year salt build-up, extra water needed, blending with better water, printable advice |
+| Help farms use water better or stop their soil turning salty | **Core.** Farm simulator: 5-year salt build-up, extra water needed, blending with better water, which crops suit this water, extra water in litres, advice read aloud, printable advice |
 | Spot pollution early (oil sheens, beach waste) and alert the right people | Reports with photo and map (oil, marine, dumping); tap-to-call 800 555 and Coast Guard 996 shown for urgent reports |
 | Track and protect marine life or desert animals | Wildlife reports; mangrove, turtle and desert guidance; how to report stranded turtles and nests |
 | Help visitors and residents keep beaches and campsites clean | Hotspots, clean-up missions people join, weekly summary to share, coast, desert and camping tips |

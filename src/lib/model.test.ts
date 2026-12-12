@@ -118,3 +118,48 @@ describe('checks against published data', () => {
     expect(Math.abs((y3 / y1) * 100 - 68)).toBeLessThan(10);
   });
 });
+
+describe('what can I grow with this water', () => {
+  it('lists every crop once, best first, with yields between 0 and 100', async () => {
+    const { rankCrops } = await import('./model');
+    const { CROPS } = await import('./crops');
+    const list = rankCrops({ ECw: 6, crops: CROPS, currentLF: 0.1 });
+    expect(list.map((x) => x.crop.id).sort()).toEqual(CROPS.map((c) => c.id).sort());
+    for (let i = 1; i < list.length; i++) expect(list[i - 1]!.recommended).toBeGreaterThanOrEqual(list[i]!.recommended);
+    for (const x of list) {
+      expect(x.current).toBeGreaterThanOrEqual(0);
+      expect(x.recommended).toBeLessThanOrEqual(100);
+      expect(x.recommended).toBeGreaterThanOrEqual(x.current - 1e-9);
+    }
+  });
+
+  it('ranks salt-tolerant barley above salt-sensitive cucumber on salty water', async () => {
+    const { rankCrops } = await import('./model');
+    const { CROPS } = await import('./crops');
+    const ids = rankCrops({ ECw: 8, crops: CROPS, currentLF: 0.1 }).map((x) => x.crop.id);
+    expect(ids.indexOf('barley_forage')).toBeLessThan(ids.indexOf('cucumber'));
+  });
+
+  it('matches the main comparison for the same crop', async () => {
+    const { rankCrops } = await import('./model');
+    const fit = rankCrops({ ECw: 7, crops: [palm], currentLF: 0.05 })[0]!;
+    const r = compare({ ECw: 7, crop: palm, currentLF: 0.05 });
+    expect(fit.current).toBeCloseTo(r.current.at(-1)!.yield);
+    expect(fit.recommended).toBeCloseTo(r.recommended.at(-1)!.yield);
+  });
+});
+
+describe('extra water in litres', () => {
+  it('turns the extra share into litres of the person’s own amount', async () => {
+    const { extraLitres } = await import('./model');
+    expect(extraLitres(200, 25)).toBeCloseTo(50);
+    expect(extraLitres(200, 0)).toBe(0);
+  });
+
+  it('ignores empty, zero, negative or non-numeric amounts', async () => {
+    const { extraLitres } = await import('./model');
+    expect(extraLitres(0, 25)).toBeNull();
+    expect(extraLitres(-5, 25)).toBeNull();
+    expect(extraLitres(Number.NaN, 25)).toBeNull();
+  });
+});

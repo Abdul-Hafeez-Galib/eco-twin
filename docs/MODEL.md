@@ -53,6 +53,16 @@ tests: `src/lib/model.test.ts`.
 8. **Unit help**: a test report that gives total dissolved solids converts with `EC (dS/m) ≈ TDS (mg/L) / 640`
    (FAO 29). An EC in µS/cm is divided by 1000.
 
+9. **Example water values**: two quick picks, about 7 and 14 dS/m, are the older and newer deep wells of one
+   Liwa farm in the IWMI/ICBA report (about 4,500 and 9,000 mg/L, converted with formula 8). They are labelled
+   as examples so people without a water test can start; a test of their own water is better.
+
+10. **What can I grow with this water?** For every crop, the year-5 yield from formulas 1-4 with the current
+    leaching fraction and with the recommended one (formula 2), listed best first. Same model, same inputs.
+
+11. **Extra water in litres**: `extra litres = litres given now × extra % / 100`, from the person's own daily
+    amount (for one tree or one area). No farm sizes or water use figures are assumed.
+
 ## Crop values
 | Crop | Threshold `a` (dS/m) | Slope `b` (% per dS/m) |
 |---|---|---|
@@ -111,3 +121,6 @@ candidate is Al-Busaidi et al. (2012), barley under saline irrigation in Oman (E
   https://doi.org/10.1016/j.agwat.2011.06.010
 - Al-Busaidi, A. et al. (2012). Estimating leaching requirements for barley growth under saline irrigation.
   *Journal of Agricultural and Marine Sciences* 17(1):1-8. https://jams.squ.edu.om/home/vol17/iss1/2/
+- Fragaszy, S. & McDonnell, R. (2016). *Oasis at a crossroads: agriculture and groundwater in Liwa, UAE.*
+  IWMI/ICBA. Source of the example well values (formula 9):
+  https://gw-mena.iwmi.org/wp-content/uploads/sites/3/2017/04/Rep.15-Groundwater-governance-in-Liwa-oasis-report_final_cover.pdf

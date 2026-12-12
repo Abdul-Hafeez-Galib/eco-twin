@@ -160,3 +160,33 @@ export function minBlendShare(ec1: number, ec2: number, a: number, LF: number): 
 export function tdsToEC(tds: number): number {
   return tds / 640;
 }
+
+export interface CropFit {
+  crop: Crop;
+  /** Yield after the last simulated year with the current watering, 0-100. */
+  current: number;
+  /** Yield after the last simulated year with the recommended watering, 0-100. */
+  recommended: number;
+}
+
+/**
+ * "What can I grow with this water?": every crop's expected yield after `years` with the current watering and
+ * with the recommended watering, best first (by recommended, then current).
+ */
+export function rankCrops(p: { ECw: number; crops: readonly Crop[]; currentLF: number; startECe?: number | null; years?: number }): CropFit[] {
+  return p.crops
+    .map((crop) => {
+      const r = compare({ ECw: p.ECw, crop, currentLF: p.currentLF, startECe: p.startECe, years: p.years });
+      return { crop, current: r.current.at(-1)!.yield, recommended: r.recommended.at(-1)!.yield };
+    })
+    .sort((x, y) => y.recommended - x.recommended || y.current - x.current);
+}
+
+/**
+ * Extra water in litres per day, from the person's own current daily amount and the extra share the model
+ * recommends. Returns null for an empty, negative or non-numeric amount.
+ */
+export function extraLitres(currentLitres: number, extraWaterPct: number): number | null {
+  if (!Number.isFinite(currentLitres) || currentLitres <= 0 || !Number.isFinite(extraWaterPct)) return null;
+  return (currentLitres * Math.max(0, extraWaterPct)) / 100;
+}

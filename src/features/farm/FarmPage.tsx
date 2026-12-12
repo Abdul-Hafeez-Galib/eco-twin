@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, Play, Printer, RotateCcw, Share2, Sprout } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, Play, Printer, RotateCcw, Share2, Sprout, Square, Volume2 } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
-import { atYear, blendEC, compare, minBlendShare, tdsToEC } from '../../lib/model';
+import { atYear, blendEC, compare, extraLitres, minBlendShare, rankCrops, tdsToEC } from '../../lib/model';
 import { storage } from '../../lib/storage';
 import { linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
@@ -28,8 +28,10 @@ interface Inputs {
   ec2: number;
   /** Share of the second water, percent. */
   share: number;
+  /** Water given now, litres per day for one tree or area (optional, as typed). */
+  litres: string;
 }
-const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '', blend: false, ec2: 1, share: 30 };
+const DEFAULTS: Inputs = { ecw: 6, cropId: 'date_palm', lf: 0.1, soil: '', blend: false, ec2: 1, share: 30, litres: '' };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const numIn = (v: unknown, lo: number, hi: number, fallback: number) =>
@@ -46,6 +48,7 @@ function loadInputs(): Inputs {
     blend: s.blend === true,
     ec2: numIn(s.ec2, 0.1, 10, DEFAULTS.ec2),
     share: numIn(s.share, 0, 100, DEFAULTS.share),
+    litres: typeof s.litres === 'string' ? s.litres.slice(0, 12) : DEFAULTS.litres,
   };
 }
 
@@ -74,6 +77,10 @@ export default function FarmPage() {
   );
   const blendNeed = inputs.blend ? minBlendShare(inputs.ecw, inputs.ec2, crop.a, inputs.lf) : 0;
   const tdsEC = Number(tds) > 0 ? Math.min(20, Math.max(0.5, +tdsToEC(Number(tds)).toFixed(1))) : null;
+  const fits = useMemo(
+    () => rankCrops({ ECw: ecw, crops: CROPS, currentLF: inputs.lf, startECe: soilNum }),
+    [ecw, inputs.lf, soilNum],
+  );
   const cur = atYear(result.current, year);
   const rec = atYear(result.recommended, year);
 
@@ -154,6 +161,33 @@ export default function FarmPage() {
     ...(inputs.blend && blendNeed === 0 && inputs.ec2 > inputs.ecw && inputs.share > 0 ? [t('adviceBlendWorse')] : []),
   ];
 
+  const litresNow = inputs.litres.trim() === '' ? NaN : Number(inputs.litres);
+  const moreLitres = result.alreadyOk ? null : extraLitres(litresNow, result.extraWaterPct);
+
+  // Read the advice aloud with the phone's own voice (no download, works offline where the phone has a voice).
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
+  useEffect(() => { if (canSpeak) window.speechSynthesis.cancel(); setSpeaking(false); }, [lang, canSpeak]);
+  const onSpeak = () => {
+    if (!canSpeak) return;
+    const synth = window.speechSynthesis;
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const text = [advice.text, t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) }), ...extraAdvice].join(' ');
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'ar' ? 'ar-AE' : 'en-GB';
+    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
+    if (voice) u.voice = voice;
+    u.onend = u.onerror = () => setSpeaking(false);
+    synth.cancel();
+    synth.speak(u);
+    setSpeaking(true);
+  };
+
   return (
     <div>
       <FarmReport
@@ -212,6 +246,24 @@ export default function FarmPage() {
             </div>
           </div>
           <p className="hint">{t('waterHint')}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-muted">{t('srcPicks')}</span>
+            {[
+              { label: t('srcOldWell'), ec: 7 },
+              { label: t('srcDeepWell'), ec: 14 },
+            ].map((p) => (
+              <button
+                key={p.ec}
+                type="button"
+                aria-pressed={inputs.ecw === p.ec && !ecwText}
+                onClick={() => { setEcwText(null); update({ ecw: p.ec }); }}
+                className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${inputs.ecw === p.ec ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-bg hover:border-brand/50'}`}
+              >
+                {p.label} {unit}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">{t('srcNote')}</p>
           <details className="group mt-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm">
             <summary className="cursor-pointer font-semibold text-brand">{t('ecHelp')}</summary>
             <p className="mt-2 text-xs leading-relaxed text-muted">{t('ecHelpText')}</p>
@@ -391,7 +443,32 @@ export default function FarmPage() {
                 <li key={a} className={i === extraAdvice.length - 1 && blendNeed !== 0 ? 'font-semibold text-ink' : ''}>{a}</li>
               ))}
             </ul>
+            {!result.alreadyOk && result.extraWaterPct > 0 && (
+              <div className="mt-4 rounded-xl border border-line bg-bg p-3">
+                <label className="label" htmlFor="litres">{t('litresLabel')}</label>
+                <input
+                  id="litres"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={inputs.litres}
+                  onChange={(e) => update({ litres: e.target.value.slice(0, 12) })}
+                  className="input py-2"
+                />
+                <p className="hint">{t('litresHint')}</p>
+                {moreLitres != null && (
+                  <p className="mt-2 rounded-lg bg-brand-soft px-3 py-2 text-sm font-bold text-brand">
+                    {t('litresMore', { n: num(moreLitres), total: num(litresNow + moreLitres) })}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-5 flex flex-wrap gap-2">
+              {canSpeak && (
+                <button type="button" onClick={onSpeak} aria-pressed={speaking} className="btn-soft">
+                  {speaking ? <Square className="size-4" /> : <Volume2 className="size-4" />} {speaking ? t('stopReading') : t('readAloud')}
+                </button>
+              )}
               <button type="button" onClick={onShare} className="btn-soft">
                 <Share2 className="size-4" /> {t('share')}
               </button>
@@ -406,6 +483,38 @@ export default function FarmPage() {
               </a>
             </div>
             <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">{t('disclaimer')}</p>
+          </Card>
+
+          <Card className="p-5">
+            <h3 className="flex items-center gap-2 font-bold"><Sprout className="size-5 text-brand" /> {t('growTitle')}</h3>
+            <p className="mt-1 text-sm text-muted">{t('growIntro')}</p>
+            <ul className="mt-4 space-y-2">
+              {fits.map((f) => {
+                const selected = f.crop.id === inputs.cropId;
+                const tone = (y: number) => (y >= 90 ? 'text-good' : y >= 70 ? 'text-brand' : 'text-bad');
+                return (
+                  <li key={f.crop.id}>
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => { update({ cropId: f.crop.id }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition ${selected ? 'border-brand bg-brand-soft' : 'border-line bg-bg hover:border-brand/50'}`}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold">{f.crop.name[lang]}</span>
+                        {selected && <span className="text-[11px] font-semibold text-brand">{t('growSelected')}</span>}
+                      </span>
+                      <span className="text-end text-xs text-muted">
+                        {t('growNow')} <b className={`text-sm tabular-nums ${tone(f.current)}`}>{num(f.current)}%</b>
+                      </span>
+                      <span className="w-24 text-end text-xs text-muted">
+                        {t('growRec')} <b className={`text-sm tabular-nums ${tone(f.recommended)}`}>{num(f.recommended)}%</b>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </Card>
         </div>
       </div>
