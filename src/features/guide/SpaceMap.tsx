@@ -3,20 +3,18 @@ import maplibregl, { type RasterTileSource } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ExternalLink, Pause, Play, Satellite } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
-import { AL_DHAFRA, AREA } from '../../lib/types';
+import { AREA } from '../../lib/types';
 import { SPACE_LEGEND, SPACE_MAX_ZOOM, SPACE_YEARS, spaceTileUrl, worldviewUrl } from '../../lib/space';
-import { STYLE_URL, applyLanguage } from '../reports/mapBase';
+import { STYLE_URL, addAreaHighlight, applyLanguage, setAreaHighlightLang } from '../reports/mapBase';
 import { Card } from '../../components/ui';
 
-// Opens on the Liwa oasis crescent, where many of Al Dhafra's farms are.
-const START_CENTER: [number, number] = [53.72, 23.1];
-const START_ZOOM = 9.2;
-const PAD = 1.2;
-const OUTLINE: GeoJSON.Feature = {
-  type: 'Feature',
-  properties: {},
-  geometry: { type: 'LineString', coordinates: AL_DHAFRA.map(([lng, lat]) => [lng, lat]) },
+// Opens framed on the whole of Al Dhafra; one tap zooms into the Liwa farms.
+const VIEWS = {
+  all: { bounds: [[51.5, 22.6], [55.0, 24.6]] as [[number, number], [number, number]] },
+  liwa: { center: [53.72, 23.1] as [number, number], zoom: 9.2 },
 };
+type View = keyof typeof VIEWS;
+const PAD = 1.2;
 const PLAY_MS = 1600;
 
 export default function SpaceMap() {
@@ -26,6 +24,7 @@ export default function SpaceMap() {
   const ready = useRef(false);
   const [idx, setIdx] = useState(SPACE_YEARS.length - 1);
   const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState<View>('all');
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   const year: number = SPACE_YEARS[idx] ?? 2026;
   const latest = useRef({ lang, year });
@@ -47,8 +46,8 @@ export default function SpaceMap() {
     const map = new maplibregl.Map({
       container: host.current,
       style: STYLE_URL,
-      center: START_CENTER,
-      zoom: START_ZOOM,
+      bounds: VIEWS.all.bounds,
+      fitBoundsOptions: { padding: 6 },
       maxBounds: [
         [AREA.minLng - PAD, AREA.minLat - PAD],
         [AREA.maxLng + PAD, AREA.maxLat + PAD],
@@ -76,13 +75,7 @@ export default function SpaceMap() {
         attribution: '<a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS · MODIS</a>',
       });
       map.addLayer({ id: 'space', type: 'raster', source: 'space', paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 250 } }, firstLabel);
-      map.addSource('outline', { type: 'geojson', data: OUTLINE });
-      map.addLayer({
-        id: 'outline',
-        type: 'line',
-        source: 'outline',
-        paint: { 'line-color': '#255e4e', 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.8 },
-      });
+      addAreaHighlight(map, l);
       ready.current = true;
     });
 
@@ -101,8 +94,19 @@ export default function SpaceMap() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready.current) applyLanguage(map, lang);
+    if (map && ready.current) {
+      applyLanguage(map, lang);
+      setAreaHighlightLang(map, lang);
+    }
   }, [lang]);
+
+  const showView = (v: View) => {
+    setView(v);
+    const map = mapRef.current;
+    if (!map) return;
+    if (v === 'all') map.fitBounds(VIEWS.all.bounds, { padding: 6, duration: 900 });
+    else map.flyTo({ center: VIEWS.liwa.center, zoom: VIEWS.liwa.zoom, duration: 900, essential: true });
+  };
 
   useEffect(() => {
     if (!playing) return;
@@ -120,6 +124,20 @@ export default function SpaceMap() {
       </div>
       <div className="relative h-72 border-y border-line sm:h-96">
         <div ref={host} role="region" aria-label={t('spaceMapLabel')} className="h-full w-full" />
+        <div role="radiogroup" aria-label={t('spaceView')} className="absolute bottom-9 start-3 inline-flex rounded-full bg-card/95 p-1 shadow-card">
+          {(['all', 'liwa'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={view === v}
+              onClick={() => showView(v)}
+              className={`min-h-8 rounded-full px-3 text-xs font-bold transition ${view === v ? 'bg-brand text-white' : 'text-ink hover:bg-brand-soft'}`}
+            >
+              {v === 'all' ? t('spaceViewAll') : t('spaceViewLiwa')}
+            </button>
+          ))}
+        </div>
         <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-card/90 px-3 py-1 text-sm font-bold tabular-nums shadow-card">
           {year}
         </span>

@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Lang } from '../../i18n/strings';
-import { AL_DHAFRA, AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
+import { AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
 import { PLACES } from '../../lib/places';
 import { MANGROVE_SITES } from '../../lib/mangroves';
-import { STYLE_URL, applyLanguage } from './mapBase';
+import { STYLE_URL, addAreaHighlight, applyLanguage, setAreaHighlightLang } from './mapBase';
 
 const MANGROVES: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
@@ -36,21 +36,6 @@ const MAX_BOUNDS: [[number, number], [number, number]] = [
   [AREA.minLng - PAD, AREA.minLat - PAD],
   [AREA.maxLng + PAD, AREA.maxLat + PAD],
 ];
-
-// Everything outside Al Dhafra's boundary is softly dimmed (a world polygon with the region cut out).
-const AREA_RING: [number, number][] = AL_DHAFRA.map(([lng, lat]) => [lng, lat]);
-const OUTSIDE_MASK: GeoJSON.Feature = {
-  type: 'Feature',
-  properties: {},
-  geometry: {
-    type: 'Polygon',
-    coordinates: [
-      [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
-      [...AREA_RING].reverse(),
-    ],
-  },
-};
-const AREA_OUTLINE: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: AREA_RING } };
 
 function toGeoJSON(reports: Report[]): GeoJSON.FeatureCollection {
   return {
@@ -107,15 +92,7 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     map.on('load', () => {
       const { lang: l, reports: r, mode: m } = latest.current;
       applyLanguage(map, l);
-      map.addSource('area-mask', { type: 'geojson', data: OUTSIDE_MASK });
-      map.addLayer({ id: 'area-mask', type: 'fill', source: 'area-mask', paint: { 'fill-color': '#1c2623', 'fill-opacity': 0.28 } });
-      map.addSource('area-outline', { type: 'geojson', data: AREA_OUTLINE });
-      map.addLayer({
-        id: 'area-outline',
-        type: 'line',
-        source: 'area-outline',
-        paint: { 'line-color': '#255e4e', 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': 0.8 },
-      });
+      addAreaHighlight(map, l);
       map.addSource('towns', { type: 'geojson', data: TOWNS });
       map.addLayer({
         id: 'towns-dot',
@@ -227,6 +204,7 @@ export function MapView({ lang, reports, mode, picked, focus, onPick, onSelect, 
     const map = mapRef.current;
     if (!map || !ready.current) return;
     applyLanguage(map, lang);
+    setAreaHighlightLang(map, lang);
     map.setLayoutProperty('towns-label', 'text-field', ['get', lang]);
     map.setLayoutProperty('mangrove-label', 'text-field', ['get', lang]);
   }, [lang]);
