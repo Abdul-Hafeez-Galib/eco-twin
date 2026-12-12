@@ -94,6 +94,7 @@ export function WellHistory({ currentEC, onUse }: { currentEC: number; onUse: (e
               {!flat && trend.perYear > 0 && (
                 <>
                   <p className="mt-1 text-sm">{t('wtProject', { y: num(trend.years), ec: num(round1(trend.projected), 1) })}</p>
+                  {trend.projected > MAX_EC && <p className="mt-1 text-xs text-muted">{t('wtCap')}</p>}
                   <button type="button" className="btn-soft mt-2 w-full" onClick={() => onUse(Math.min(MAX_EC, round1(trend.projected)))}>
                     {t('wtSee', { ec: num(Math.min(MAX_EC, round1(trend.projected)), 1) })}
                   </button>

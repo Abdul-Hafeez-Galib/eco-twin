@@ -34,3 +34,21 @@ _No testers recorded yet._
 
 ## What we changed after testing
 _To be added._
+
+## Team self-test (before real testers)
+Our own run-through of the live app on a phone-sized screen, done by the team (not counted as tester feedback,
+and never entered in the app's feedback form). Each row: what we checked, what happened, and what we changed.
+
+### Round 1: 12 Dec 2026, first-time user, English
+| Step | What we checked | Result | Action |
+|---|---|---|---|
+| Welcome | Cleared the site's saved data and opened it fresh: the 3-step welcome appears | Works | - |
+| Farm advice | "What to do" text after Play | Clear, but "heavy leaching" is a hard word | Fixed: plain-words pass on the whole farm page (e.g. "How salty is your water?", "Salt around the roots", "Expected harvest"), English and Arabic |
+| Litres | Typed 100 litres a day | Shows "about 80 more litres a day, 180 in total" (EN and AR) | - |
+| Welcome | Went through all 3 welcome screens, then "Try the simulator" | Clear; lands on the farm page with an example (date palm, water 6) | - |
+| Play | Pressed Play on the 3D soil | 5 years of salt build-up; left soil fills with salt, palm turns brown | - |
+| Example water | Tapped "Newer deep well · about 14" | "In short" changes to about 10% now, near 74% with more water | - |
+| Crop list | "What can I grow with this water?" at 14 | Date palm, Bermuda grass and barley at the top; vegetables near 0% | - |
+| Well over time | Saved 14 (Dec 2025) and 16 (Dec 2026) | "+2 dS/m per year", "about 26 in 5 years" | Text said 26 but the button said 20 (the simulator's limit): fixed with a short note |
+| Forecast button | Tapped "See the forecast" | Jumps to the top with water 20; red "too salty for date palm" | - |
+| Understanding | Asked "what problem is this solving?" | The page didn't make the problem obvious to a newcomer | Plainer intro text; the pitch line is in docs/HOW-TO-USE.md |
