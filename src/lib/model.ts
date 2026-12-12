@@ -161,6 +161,15 @@ export function tdsToEC(tds: number): number {
   return tds / 640;
 }
 
+export type MeterUnit = 'us' | 'ms' | 'tds';
+
+/** Convert a meter or lab reading to EC in dS/m. FAO 29: 1 dS/m = 1 mS/cm = 1000 µS/cm; TDS ≈ 640 × EC. */
+export function readingToEC(value: number, unit: MeterUnit): number {
+  if (unit === 'us') return value / 1000;
+  if (unit === 'ms') return value;
+  return tdsToEC(value);
+}
+
 export interface CropFit {
   crop: Crop;
   /** Yield after the last simulated year with the current watering, 0-100. */

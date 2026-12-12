@@ -52,3 +52,12 @@ and never entered in the app's feedback form). Each row: what we checked, what h
 | Well over time | Saved 14 (Dec 2025) and 16 (Dec 2026) | "+2 dS/m per year", "about 26 in 5 years" | Text said 26 but the button said 20 (the simulator's limit): fixed with a short note |
 | Forecast button | Tapped "See the forecast" | Jumps to the top with water 20; red "too salty for date palm" | - |
 | Understanding | Asked "what problem is this solving?" | The page didn't make the problem obvious to a newcomer | Plainer intro text; the pitch line is in docs/HOW-TO-USE.md |
+| Report | Sent a litter report near Ghayathi from the live site (team test, no photo) | "Thank you… after a quick review"; "Let the right people know" card with the place and share button | - |
+| Moderation | Signed in at #/admin, approved the report | Appeared on the public map ("Reports: 1"); the sender's phone showed it as approved after reopening | Test report sent and approved by the team to check the full flow |
+| Admin password | Reset link pointed to localhost:3000 (Supabase "Site URL" setting) | Password set directly in Supabase instead | Set Supabase Auth Site URL to the live site; no email alert to moderators yet (next step) |
+| Clean-ups | Weekly summary and hotspots after the approved report | "New reports 1", "Hotspot near Ghayathi" | Fix "1 reports" → "1 report" |
+| Plan a clean-up | Moderator planned "Ghayathi litter clean-up" from the hotspot | Shows on the public Clean-ups page with date, meeting point, Join, Directions, Share | Test clean-up created by the team to check the full flow |
+| Join | Tapped "I'll join" | "1 joining", button shows "You're in"; one join per phone (no names collected) | Idea: "Add to my calendar" for reminders |
+| Satellite map (new) | Nature → Green cover from space; tapped each year and Play | Real NASA images load for 2001–2026; Liwa farm crescent visible; Arabic labels and legend flip correctly | Needs internet (said on the card) |
+| Water meter guide (new) | Farm → "Don't know your water EC?" | 5200 µS/cm → 5.2, 6.1 mS/cm → 6.1, TDS 3200 → 5.0 dS/m | - |
+| Add to calendar (new) | Clean-ups → Add to calendar | Calendar file at 16:00 UAE with a reminder the day before | - |

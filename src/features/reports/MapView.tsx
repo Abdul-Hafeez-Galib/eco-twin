@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
-import maplibregl, { type ExpressionSpecification, type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
+import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import rtlPluginUrl from '@mapbox/mapbox-gl-rtl-text/mapbox-gl-rtl-text.min.js?url';
 import type { Lang } from '../../i18n/strings';
 import { AL_DHAFRA, AREA, CATEGORY_COLORS, type Report } from '../../lib/types';
 import { PLACES } from '../../lib/places';
 import { MANGROVE_SITES } from '../../lib/mangroves';
+import { STYLE_URL, applyLanguage } from './mapBase';
 
 const MANGROVES: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
@@ -24,9 +24,6 @@ const TOWNS: GeoJSON.FeatureCollection = {
     properties: { en: p.name.en, ar: p.name.ar },
   })),
 };
-
-// Free vector map (no key). Labels are drawn on the device, so we pick their language.
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
 // The map is built around Al Dhafra: it opens framed on the reporting area and can't drift far away.
 // Opening view: the inhabited part of Al Dhafra, from Al Sila and the islands to Liwa and Madinat Zayed.
@@ -54,25 +51,6 @@ const OUTSIDE_MASK: GeoJSON.Feature = {
   },
 };
 const AREA_OUTLINE: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: AREA_RING } };
-
-// Arabic needs this plugin to join letters and run right-to-left. Bundled with the app.
-if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
-  void maplibregl.setRTLTextPlugin(rtlPluginUrl, true).catch(() => undefined);
-}
-
-function labelExpr(lang: Lang): ExpressionSpecification {
-  return lang === 'ar'
-    ? ['coalesce', ['get', 'name:ar'], ['get', 'name']]
-    : ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
-}
-
-function applyLanguage(map: maplibregl.Map, lang: Lang) {
-  for (const layer of map.getStyle().layers ?? []) {
-    if (layer.type !== 'symbol') continue;
-    const field = map.getLayoutProperty(layer.id, 'text-field');
-    if (field && JSON.stringify(field).includes('name')) map.setLayoutProperty(layer.id, 'text-field', labelExpr(lang));
-  }
-}
 
 function toGeoJSON(reports: Report[]): GeoJSON.FeatureCollection {
   return {

@@ -195,3 +195,12 @@ describe('crop values match FAO Irrigation and Drainage Paper 61, Annex 1 (Maas 
     }
   });
 });
+
+describe('meter readings', () => {
+  it('converts µS/cm, mS/cm and TDS to dS/m (FAO 29)', async () => {
+    const { readingToEC } = await import('./model');
+    expect(readingToEC(5000, 'us')).toBeCloseTo(5);
+    expect(readingToEC(5, 'ms')).toBe(5);
+    expect(readingToEC(3200, 'tds')).toBeCloseTo(5);
+  });
+});

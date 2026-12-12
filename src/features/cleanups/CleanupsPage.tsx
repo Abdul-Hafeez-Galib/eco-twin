@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Flame, ImageDown, MapPin, Megaphone, Navigation, Share2, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CalendarPlus, CheckCircle2, Flame, ImageDown, MapPin, Megaphone, Navigation, Share2, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { joinMission, useData } from '../../lib/data';
@@ -10,6 +10,7 @@ import { shareText } from '../../lib/share';
 import { shareCard } from '../../lib/card';
 import { CATEGORY_COLORS, type Category, type Mission } from '../../lib/types';
 import { UAE_TZ } from '../../lib/time';
+import { buildIcs, downloadIcs } from '../../lib/ics';
 import { Card, SectionTitle } from '../../components/ui';
 
 const catKey = (c: string) => `cat_${c}` as StringKey;
@@ -50,6 +51,22 @@ export default function CleanupsPage() {
       t('shareAppText'),
       linkTo('cleanups'),
     ).catch(() => undefined);
+
+  const onCalendar = (m: Mission) =>
+    downloadIcs(
+      buildIcs({
+        uid: m.id,
+        start: m.startsAt,
+        hours: 2,
+        title: m.title[lang],
+        location: m.meetingPoint[lang] || nearestPlace(m, lang),
+        description: `${t('calendarNote')}\n${mapsLink(m)}`,
+        url: linkTo('cleanups'),
+        lat: m.lat,
+        lng: m.lng,
+      }),
+      'eco-twin-cleanup.ics',
+    );
 
   const onJoin = async (m: Mission) => {
     setBusy(m.id);
@@ -139,6 +156,9 @@ export default function CleanupsPage() {
                           {joined ? <CheckCircle2 className="size-4" /> : <UserPlus className="size-4" />}
                           {joined ? t('joined') : started ? t('missionStarted') : t('join')}
                         </button>
+                        <button type="button" className="btn-ghost" onClick={() => onCalendar(m)}>
+                          <CalendarPlus className="size-4" /> {t('addCalendar')}
+                        </button>
                         <a href={mapsLink(m)} target="_blank" rel="noopener noreferrer" className="btn-ghost">
                           <Navigation className="size-4" /> {t('directions')}
                         </a>
@@ -183,7 +203,7 @@ export default function CleanupsPage() {
                           ))}
                         </div>
                       </div>
-                      <span className="chip shrink-0 bg-bad/10 text-bad">{t('hotspotReports', { n: h.count })}</span>
+                      <span className="chip shrink-0 bg-bad/10 text-bad">{h.count === 1 ? t('hotspotReport1') : t('hotspotReports', { n: h.count })}</span>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" className="btn-soft" onClick={() => go('report', { at: `${h.lat.toFixed(5)},${h.lng.toFixed(5)}` })}>
@@ -219,7 +239,7 @@ export default function CleanupsPage() {
                   <div className="p-4">
                     <h3 className="font-bold">{m.title[lang]}</h3>
                     <p className="text-sm text-muted">{date(m.startsAt)}</p>
-                    <p className="mt-2 text-sm font-semibold text-good">{t('reportsCleared', { n: m.reportsCleared })}</p>
+                    <p className="mt-2 text-sm font-semibold text-good">{m.reportsCleared === 1 ? t('reportCleared1') : t('reportsCleared', { n: m.reportsCleared })}</p>
                   </div>
                 </Card>
               </li>

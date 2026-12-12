@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, 
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
-import { atYear, blendEC, compare, extraLitres, minBlendShare, rankCrops, tdsToEC } from '../../lib/model';
+import { atYear, blendEC, compare, extraLitres, minBlendShare, rankCrops, readingToEC, type MeterUnit } from '../../lib/model';
 import { storage } from '../../lib/storage';
 import { linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
@@ -61,6 +61,7 @@ export default function FarmPage() {
   const [ecwText, setEcwText] = useState<string | null>(null);
   const [year, setYear] = useState(0);
   const [tds, setTds] = useState('');
+  const [meterUnit, setMeterUnit] = useState<MeterUnit>('us');
   const [playing, setPlaying] = useState(false);
   const [help, setHelp] = useState<HelpKey | null>(null);
   const raf = useRef(0);
@@ -79,7 +80,7 @@ export default function FarmPage() {
     [ecw, crop, inputs.lf, soilNum],
   );
   const blendNeed = inputs.blend ? minBlendShare(inputs.ecw, inputs.ec2, crop.a, inputs.lf) : 0;
-  const tdsEC = Number(tds) > 0 ? Math.min(20, Math.max(0.5, +tdsToEC(Number(tds)).toFixed(1))) : null;
+  const tdsEC = Number(tds) > 0 ? Math.min(20, Math.max(0.5, +readingToEC(Number(tds), meterUnit).toFixed(1))) : null;
   const fits = useMemo(
     () => rankCrops({ ECw: ecw, crops: CROPS, currentLF: inputs.lf, startECe: soilNum }),
     [ecw, inputs.lf, soilNum],
@@ -292,22 +293,38 @@ export default function FarmPage() {
           <p className="mt-1 text-[11px] leading-relaxed text-muted">{t('srcNote')}</p>
           <details className="group mt-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm">
             <summary className="cursor-pointer font-semibold text-brand">{t('ecHelp')}</summary>
-            <p className="mt-2 text-xs leading-relaxed text-muted">{t('ecHelpText')}</p>
-            <div className="mt-2 flex items-center gap-2">
+            <p className="mt-2 text-sm font-semibold">{t('meterTitle')}</p>
+            <ol className="mt-1.5 space-y-1.5">
+              {(['meter1', 'meter2', 'meter3', 'meter4'] as const).map((k, i) => (
+                <li key={k} className="flex gap-2 text-xs leading-relaxed">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-bold text-brand">{i + 1}</span>
+                  {t(k)}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-2 text-xs leading-relaxed text-muted">{t('meterTip')}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{t('meterLab')}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <input
                 type="number"
                 inputMode="decimal"
                 min={0}
                 value={tds}
                 onChange={(e) => setTds(e.target.value)}
-                aria-label={t('tdsLabel')}
-                placeholder={t('tdsLabel')}
-                className="input min-w-0 flex-1 py-2"
+                aria-label={t('meterReading')}
+                placeholder={t('meterReading')}
+                className="input min-w-0 flex-1 basis-28 py-2"
               />
+              <select value={meterUnit} onChange={(e) => setMeterUnit(e.target.value as MeterUnit)} aria-label={t('meterUnit')} className="input w-auto py-2 text-sm">
+                <option value="us">{t('unitUs')}</option>
+                <option value="ms">{t('unitMs')}</option>
+                <option value="tds">{t('unitTds')}</option>
+              </select>
               <button type="button" disabled={tdsEC == null} onClick={() => tdsEC != null && update({ ecw: tdsEC })} className="btn-soft shrink-0">
                 {t('useValue', { ec: tdsEC != null ? num(tdsEC, 1) : '–' })}
               </button>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">{t('meterSource')}</p>
           </details>
 
           <div className="mt-4 rounded-xl border border-line bg-bg p-3">

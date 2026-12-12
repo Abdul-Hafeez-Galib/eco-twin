@@ -1,4 +1,5 @@
 import { Car, ExternalLink, Sun, Fish, Leaf, Megaphone, Mountain, Phone, ShieldCheck, Sprout, Tent, Waves } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { go } from '../../lib/route';
@@ -6,6 +7,9 @@ import type { Category } from '../../lib/types';
 import { Card, SectionTitle } from '../../components/ui';
 import { HEAT_SOURCES, HEAT_TIPS, NATURE_FACTS, PROTECTED_AREAS, PROTECTED_AREAS_SOURCE } from '../../lib/contacts';
 import { ContactList } from '../../components/ContactList';
+
+// The satellite map loads its map library only when this page opens.
+const SpaceMap = lazy(() => import('./SpaceMap'));
 
 const SECTIONS: { title: StringKey; Icon: typeof Car; tips: StringKey[]; report: Category; tint: string }[] = [
   { title: 'guideDesert', Icon: Car, tips: ['d1', 'd2', 'd3', 'd4'], report: 'offroad', tint: 'from-[#e9d6b1] to-[#f6ecd8] dark:from-[#3a2f1f] dark:to-[#221c14]' },
@@ -19,6 +23,11 @@ export default function GuidePage() {
   return (
     <div>
       <SectionTitle icon={<Waves className="size-5" />} title={t('guideTitle')} intro={t('guideIntro')} />
+      <div className="mb-6">
+        <Suspense fallback={<div className="card h-[30rem] animate-pulse" aria-hidden="true" />}>
+          <SpaceMap />
+        </Suspense>
+      </div>
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {SECTIONS.map(({ title, Icon, tips, report, tint }) => (
           <Card key={title} className="flex flex-col overflow-hidden">

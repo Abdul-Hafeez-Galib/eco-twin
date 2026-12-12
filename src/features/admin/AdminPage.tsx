@@ -297,7 +297,7 @@ function Missions({ missions, reports, after }: { missions: AdminMission[]; repo
                 <option value="" disabled>—</option>
                 {spots.map((s, i) => (
                   <option key={`${s.lat},${s.lng}`} value={i}>
-                    {t('hotspotLabel', { place: nearestPlace(s, lang) })} · {t('hotspotReports', { n: s.count })}
+                    {t('hotspotLabel', { place: nearestPlace(s, lang) })} · {s.count === 1 ? t('hotspotReport1') : t('hotspotReports', { n: s.count })}
                   </option>
                 ))}
               </select>
@@ -360,7 +360,7 @@ function Missions({ missions, reports, after }: { missions: AdminMission[]; repo
                       </button>
                     </div>
                   )}
-                  {m.status === 'done' && <p className="mt-2 text-sm font-semibold text-good">{t('reportsCleared', { n: num(m.reportsCleared) })}</p>}
+                  {m.status === 'done' && <p className="mt-2 text-sm font-semibold text-good">{m.reportsCleared === 1 ? t('reportCleared1') : t('reportsCleared', { n: num(m.reportsCleared) })}</p>}
                 </Card>
               </li>
             ))}
