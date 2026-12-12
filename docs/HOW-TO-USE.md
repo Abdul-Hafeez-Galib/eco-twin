@@ -11,7 +11,8 @@ Our core is the **farm salinity simulator**. The rest (reports, clean-ups, natur
 ## 1. Farm (the core), about 2 minutes
 1. **Pick a crop.** 14 crops, from date palm to lettuce. The salt limits come from the FAO table (see the About panel).
 2. **Enter your water salinity (EC).** Don't have a number? Tap "Older well · about 7" or "Newer deep well · about 14".
-   Tap **?** next to any hard word for a one-line explanation.
+   Tap **?** next to any hard word for a one-line explanation. Have a meter pen? Open "Don't know your water EC?",
+   follow the 4 steps, choose the unit (µS/cm, mS/cm or TDS) and tap **Use**.
 3. **Read "In short"** at the top. Green = fine, amber = more water helps, red = water too salty for this crop.
 4. **Press Play** on the 3D soil. Watch the salt (white dots) build up over 5 years: your watering on the left, our
    recommended watering on the right.
@@ -30,8 +31,10 @@ Our core is the **farm salinity simulator**. The rest (reports, clean-ups, natur
    Scanning it with any phone camera opens the report form already pinned there.
 
 ## 3. Clean-ups and Nature
-- **Clean-ups:** hotspots where reports cluster, and missions people can join.
-- **Nature:** who to call, mangroves, turtles, desert care, protected areas. Every fact has its source.
+- **Clean-ups:** hotspots where reports cluster, and missions people can join. **Add to calendar** puts a reminder on
+  the phone the day before.
+- **Nature:** **Green cover from space** at the top: real NASA satellite images of Al Dhafra (outlined on the map) for
+  2001 to 2026. Press **Play years**, or tap **Liwa farms** to zoom in. Then: who to call, mangroves, turtles, desert care, protected areas. Every fact has its source.
 
 ## Your testing rounds (before asking real testers)
 Do each round on your phone, once in English and once in Arabic. Note anything confusing, wrong or slow.

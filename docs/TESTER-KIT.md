@@ -12,7 +12,8 @@ https://eco-twin-aldhafra.vercel.app
 
 1. Open **Farm**, pick a crop and look at the five-year result.
 2. Try more water, or mixing in a fresher water source.
-3. Reply with answers to the 6 questions below.
+3. Open **Nature** and press **Play years** on "Green cover from space" (NASA satellite images, 2001 to 2026).
+4. Reply with answers to the 6 questions below.
 
 Thank you, it really helps us!
 
@@ -26,7 +27,8 @@ https://eco-twin-aldhafra.vercel.app
 
 1. افتح صفحة **المزرعة**، واختر محصولاً، وشاهد النتيجة لخمس سنوات.
 2. جرّب زيادة الماء، أو خلط مصدر ماء أقل ملوحة.
-3. أجب عن الأسئلة الستة أدناه.
+3. افتح صفحة **الطبيعة** واضغط **تشغيل السنوات** في «الغطاء الأخضر من الفضاء» (صور أقمار ناسا من 2001 إلى 2026).
+4. أجب عن الأسئلة الستة أدناه.
 
 شكراً جزيلاً، مساعدتك تهمنا!
 
