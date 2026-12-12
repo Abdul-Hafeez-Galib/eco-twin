@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, Play, Printer, RotateCcw, Share2, Sprout, Square, Volume2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Droplets, ImageDown, Info, Pause, Pencil, Play, Printer, RotateCcw, Share2, Sprout, Square, Volume2, HelpCircle } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { CROPS, cropById } from '../../lib/crops';
@@ -12,6 +12,7 @@ import { Card, SectionTitle, Stat } from '../../components/ui';
 import { MODEL_URL } from '../about/AboutSheet';
 import { SoilScene } from './SoilScene';
 import { FarmReport } from './FarmReport';
+import { InstallCard } from '../../components/InstallCard';
 
 const LF_OPTIONS: { value: number; label: StringKey }[] = [
   { value: 0.05, label: 'lfLow' },
@@ -60,6 +61,7 @@ export default function FarmPage() {
   const [year, setYear] = useState(0);
   const [tds, setTds] = useState('');
   const [playing, setPlaying] = useState(false);
+  const [help, setHelp] = useState<HelpKey | null>(null);
   const raf = useRef(0);
 
   useEffect(() => {
@@ -161,6 +163,20 @@ export default function FarmPage() {
     ...(inputs.blend && blendNeed === 0 && inputs.ec2 > inputs.ecw && inputs.share > 0 ? [t('adviceBlendWorse')] : []),
   ];
 
+  // One sentence for the 5-year outlook, from the same numbers shown below. Red only when even the
+  // recommended plan stays under 70% (the same cut-off as the crop list).
+  const cropName = crop.name[lang];
+  const summary =
+    end.cur.yield >= 99.5
+      ? { tone: 'good' as const, Icon: CheckCircle2, text: t('sumGood', { crop: cropName }) }
+      : end.rec.yield >= 70
+        ? {
+            tone: 'warn' as const,
+            Icon: Droplets,
+            text: t(end.rec.yield >= 99.5 ? 'sumFixable' : 'sumPartial', { crop: cropName, cur: `${num(end.cur.yield)}%`, rec: `${num(end.rec.yield)}%` }),
+          }
+        : { tone: 'bad' as const, Icon: AlertTriangle, text: t('sumHard', { crop: cropName, rec: `${num(end.rec.yield)}%` }) };
+
   const litresNow = inputs.litres.trim() === '' ? NaN : Number(inputs.litres);
   const moreLitres = result.alreadyOk ? null : extraLitres(litresNow, result.extraWaterPct);
 
@@ -208,7 +224,11 @@ export default function FarmPage() {
         {/* ---------- inputs ---------- */}
         <Card className="order-2 p-5 lg:sticky lg:top-24 lg:order-1">
           <span id="farm-inputs" className="block scroll-mt-24" aria-hidden="true" />
-          <label className="label" htmlFor="ecw">{t('waterEC')}</label>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label className="text-sm font-semibold" htmlFor="ecw">{t('waterEC')}</label>
+            <HelpButton k="ec" open={help === 'ec'} onToggle={(k) => setHelp((h) => (h === k ? null : k))} label={t('helpOpen')} />
+          </div>
+          <HelpText k="ec" open={help === 'ec'} text={t(HELP_TEXT.ec)} />
           <div className="flex items-center gap-3">
             <input
               id="ecw"
@@ -325,7 +345,11 @@ export default function FarmPage() {
           </fieldset>
 
           <fieldset className="mt-5">
-            <legend className="label">{t('leaching')}</legend>
+            <legend className="mb-2 flex w-full items-center justify-between gap-2 text-sm font-semibold">
+              {t('leaching')}
+              <HelpButton k="leaching" open={help === 'leaching'} onToggle={(k) => setHelp((h) => (h === k ? null : k))} label={t('helpOpen')} />
+            </legend>
+            <HelpText k="leaching" open={help === 'leaching'} text={t(HELP_TEXT.leaching)} />
             <div className="grid grid-cols-3 gap-2">
               {LF_OPTIONS.map((o) => (
                 <button
@@ -345,7 +369,11 @@ export default function FarmPage() {
             <p className="hint">{t('leachingHint')}</p>
           </fieldset>
 
-          <label className="label mt-5" htmlFor="soil">{t('soilEC')}</label>
+          <div className="mb-2 mt-5 flex items-center justify-between gap-2">
+            <label className="text-sm font-semibold" htmlFor="soil">{t('soilEC')}</label>
+            <HelpButton k="soil" open={help === 'soil'} onToggle={(k) => setHelp((h) => (h === k ? null : k))} label={t('helpOpen')} />
+          </div>
+          <HelpText k="soil" open={help === 'soil'} text={t(HELP_TEXT.soil)} />
           <div className="flex items-center rounded-xl border border-line bg-bg pe-3 focus-within:border-brand">
             <input
               id="soil"
@@ -366,6 +394,16 @@ export default function FarmPage() {
 
         {/* ---------- results ---------- */}
         <div className="order-1 grid min-w-0 gap-5 lg:order-2">
+          <div
+            role="status"
+            className={`flex items-start gap-3 rounded-2xl border p-4 ${summary.tone === 'good' ? 'border-good/30 bg-good/10' : summary.tone === 'bad' ? 'border-bad/30 bg-bad/10' : 'border-accent/40 bg-accent/15'}`}
+          >
+            <summary.Icon className={`mt-0.5 size-6 shrink-0 ${summary.tone === 'good' ? 'text-good' : summary.tone === 'bad' ? 'text-bad' : 'text-brand'}`} />
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">{t('sumLabel')}</p>
+              <p className="mt-0.5 text-[15px] font-semibold leading-snug">{summary.text}</p>
+            </div>
+          </div>
           <Card className="overflow-hidden">
             <SoilScene
               current={cur}
@@ -429,6 +467,13 @@ export default function FarmPage() {
                 </div>
               </Card>
             ))}
+          </div>
+          <div className="-mt-3">
+            <div className="flex items-center gap-1 text-xs text-muted">
+              <HelpButton k="salt" open={help === 'salt'} onToggle={(k) => setHelp((h) => (h === k ? null : k))} label={t('helpOpen')} />
+              {t('salt')} · {t('helpOpen')}
+            </div>
+            <HelpText k="salt" open={help === 'salt'} text={t(HELP_TEXT.salt)} />
           </div>
 
           <Card className="p-5">
@@ -516,9 +561,38 @@ export default function FarmPage() {
               })}
             </ul>
           </Card>
+          <InstallCard />
         </div>
       </div>
       </div>
     </div>
+  );
+}
+
+type HelpKey = 'ec' | 'leaching' | 'soil' | 'salt';
+const HELP_TEXT: Record<HelpKey, StringKey> = { ec: 'helpEC', leaching: 'helpLeaching', soil: 'helpSoil', salt: 'helpSalt' };
+
+/** A small "?" button next to a label; the explanation opens right below it. */
+function HelpButton({ k, open, onToggle, label }: { k: HelpKey; open: boolean; onToggle: (k: HelpKey) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(k)}
+      aria-expanded={open}
+      aria-controls={`help-${k}`}
+      aria-label={label}
+      className={`-my-2 grid size-9 shrink-0 place-items-center rounded-full transition ${open ? 'text-brand' : 'text-muted hover:text-brand'}`}
+    >
+      <HelpCircle className="size-4" />
+    </button>
+  );
+}
+
+function HelpText({ k, open, text }: { k: HelpKey; open: boolean; text: string }) {
+  if (!open) return null;
+  return (
+    <p id={`help-${k}`} className="mb-2 rounded-lg bg-brand-soft px-3 py-2 text-xs leading-relaxed text-ink">
+      {text}
+    </p>
   );
 }

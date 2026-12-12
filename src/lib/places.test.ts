@@ -71,3 +71,18 @@ describe('report categories', () => {
     }
   });
 });
+
+describe('QR poster', () => {
+  it('encodes a portal link as a square QR matrix with finder patterns', async () => {
+    const { qrMatrix } = await import('./poster');
+    const m = qrMatrix('https://eco-twin-aldhafra.vercel.app/#/report?at=24.28650,53.25940');
+    const n = m.length;
+    expect(n).toBeGreaterThanOrEqual(21);
+    expect((n - 17) % 4).toBe(0); // QR sizes are 21, 25, 29, ...
+    for (const row of m) expect(row.length).toBe(n);
+    // The three corner finder squares start with a dark module.
+    expect(m[0]![0]).toBe(true);
+    expect(m[0]![n - 1]).toBe(true);
+    expect(m[n - 1]![0]).toBe(true);
+  });
+});

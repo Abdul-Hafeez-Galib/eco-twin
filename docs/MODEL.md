@@ -71,9 +71,23 @@ tests: `src/lib/model.test.ts`.
 | Alfalfa | 2.0 | 7.3 |
 | Tomato | 2.5 | 9.9 |
 | Cucumber | 2.5 | 13.0 |
+| Sorghum (grain) | 6.8 | 16 |
+| Bermuda grass | 6.9 | 6.4 |
+| Zucchini (squash) | 4.9 | 10.5 |
+| Cabbage | 1.8 | 9.7 |
+| Pepper | 1.5 | 14 |
+| Lettuce | 1.3 | 13 |
+| Onion (bulb) | 1.2 | 16 |
+| Eggplant | 1.1 | 6.9 |
+| Melon (muskmelon) | 1.0 | 8.4 |
 
-Thresholds as in FAO 29 Table 4; slopes from Maas & Hoffman (1977). All ten values match Maas & Grattan (1999)
-as tabulated in FAO Irrigation and Drainage Paper 61, Annex 1.
+All values exactly as printed in Maas & Grattan (1999), FAO Irrigation and Drainage Paper 61, Annex 1, Table
+A1.1 (herbaceous crops) and A1.2 (date palm); the first five also match FAO 29 Table 4 and Maas & Hoffman (1977).
+An automated test pins every value to that table. Only crops with both a threshold and a slope are included:
+Rhodes grass, okra and watermelon have a tolerance rating only, so they are left out rather than estimated.
+Notes from the table: sorghum is for grain yield; Bermuda grass is an average of several varieties; barley is
+less tolerant at the seedling stage (keep ECe under 4-5 dS/m then). In gypsum-rich soils, plants tolerate about
+2 dS/m more than these values.
 
 **Caveat for date palm.** A six-year lysimeter study (Tripler et al. 2011) found date palm considerably less
 salt-tolerant than these standard values suggest, and Khalas and Shahlah palms at ICBA lost more yield than

@@ -84,7 +84,11 @@ export async function renderCard(spec: CardSpec): Promise<Blob> {
 
 /** Share the image through the phone's share sheet; on desktop, download it. */
 export async function shareCard(spec: CardSpec, fileName: string, text: string, url: string): Promise<void> {
-  const blob = await renderCard(spec);
+  return shareImage(await renderCard(spec), fileName, text, url);
+}
+
+/** Share a PNG through the phone's share sheet; on desktop (or if sharing is refused), download it. */
+export async function shareImage(blob: Blob, fileName: string, text: string, url: string): Promise<void> {
   const file = new File([blob], fileName, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

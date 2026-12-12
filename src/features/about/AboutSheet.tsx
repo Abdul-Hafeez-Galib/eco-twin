@@ -2,6 +2,7 @@ import { ExternalLink, FlaskConical, Github, MessageSquareHeart, PlayCircle, Shi
 import { Sheet } from '../../components/ui';
 import { useI18n } from '../../i18n/useI18n';
 import { useData } from '../../lib/data';
+import { InstallCard } from '../../components/InstallCard';
 
 /** The full model write-up (docs/MODEL.md), published with the app at build time. */
 export const MODEL_URL = `${import.meta.env.BASE_URL}model.html`;
@@ -23,6 +24,7 @@ export function AboutSheet({ open, onClose, onFeedback, onIntro }: { open: boole
           {t('testedBy', { n: num(feedback.responses), avg: num(feedback.avg, 1) })}
         </p>
       )}
+      <InstallCard className="mt-4" />
       <ul className="mt-5 space-y-4">
         {items.map(({ Icon, title, body }) => (
           <li key={title} className="flex gap-3">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, Leaf, LocateFixed, MapPin, MapPinPlus, Megaphone, Send, Trash2, X } from 'lucide-react';
+import { AlertTriangle, PhoneCall, Camera, CheckCircle2, Clock, Flame, Info, Leaf, LocateFixed, MapPin, MapPinPlus, Megaphone, QrCode, Send, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import type { StringKey } from '../../i18n/strings';
 import { useData, submitReport, type SubmitResult } from '../../lib/data';
@@ -10,6 +10,10 @@ import { Card, SectionTitle, Segmented } from '../../components/ui';
 import { MapView } from './MapView';
 import { ContactList } from '../../components/ContactList';
 import { MANGROVE_SITES } from '../../lib/mangroves';
+import { renderPoster } from '../../lib/poster';
+import { shareImage } from '../../lib/card';
+import { linkTo } from '../../lib/route';
+import { nearestPlace } from '../../lib/places';
 
 const catKey = (c: Category) => `cat_${c}` as StringKey;
 
@@ -67,6 +71,22 @@ export default function ReportPage() {
   const [siteId, setSiteId] = useState<string | null>(null);
   const site = siteId ? MANGROVE_SITES.find((m) => m.id === siteId) : undefined;
 
+  // A printable QR poster: scanning it opens this page with the place already pinned.
+  const makePoster = (p: { lat: number; lng: number }, placeName?: string) => {
+    const at = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+    const url = linkTo('report', { at, pin: '1' });
+    void renderPoster({
+      title: t('posterTitle'),
+      place: placeName ?? t('posterNear', { place: nearestPlace(p, lang) }),
+      lines: [t('posterLine1'), t('posterLine2')],
+      url,
+      footer: `${t('appName')} · ${t('appRegion')} · ${new URL(url).host}`,
+      rtl: lang === 'ar',
+    })
+      .then((blob) => shareImage(blob, 'eco-twin-qr-poster.png', t('posterShare'), url))
+      .catch(() => undefined);
+  };
+
   const pick = (rawLat: number, rawLng: number) => {
     setSelected(null);
     setSiteId(null);
@@ -82,6 +102,12 @@ export default function ReportPage() {
     setLocMsg('locationSet');
     setResult(null);
   };
+
+  // A QR poster link (#/report?at=…&pin=1) opens the form with that place already pinned.
+  const wantPin = params.get('pin') === '1';
+  useEffect(() => {
+    if (wantPin && linkFocus) pick(linkFocus.lat, linkFocus.lng);
+  }, [wantPin, linkFocus]);
 
   const locate = () => {
     if (!navigator.geolocation) return setLocMsg('locationFail');
@@ -247,6 +273,9 @@ export default function ReportPage() {
                   >
                     <Megaphone className="size-4" /> {t('mangroveReport')}
                   </button>
+                  <button type="button" className="btn-ghost mt-2 w-full" onClick={() => makePoster(site, site.name[lang])}>
+                    <QrCode className="size-4" /> {t('posterButton')}
+                  </button>
                 </Card>
               </div>
             )}
@@ -324,6 +353,11 @@ export default function ReportPage() {
                 {t(locMsg)}
                 {picked && <span className="font-normal text-muted tabular-nums" dir="ltr">({num(picked.lat, 4)}, {num(picked.lng, 4)})</span>}
               </p>
+              {picked && (
+                <button type="button" onClick={() => makePoster(picked)} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-brand hover:bg-brand-soft">
+                  <QrCode className="size-4" /> {t('posterButton')}
+                </button>
+              )}
             </div>
 
             <div className="mt-5">

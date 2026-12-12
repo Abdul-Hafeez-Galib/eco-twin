@@ -163,3 +163,35 @@ describe('extra water in litres', () => {
     expect(extraLitres(Number.NaN, 25)).toBeNull();
   });
 });
+
+describe('crop values match FAO Irrigation and Drainage Paper 61, Annex 1 (Maas & Grattan 1999)', () => {
+  // [id, threshold ECe dS/m, slope % per dS/m], exactly as printed in Tables A1.1 and A1.2.
+  const FAO61: [string, number, number][] = [
+    ['date_palm', 4.0, 3.6],
+    ['barley_forage', 6.0, 7.1],
+    ['alfalfa', 2.0, 7.3],
+    ['tomato', 2.5, 9.9],
+    ['cucumber', 2.5, 13],
+    ['sorghum_grain', 6.8, 16],
+    ['bermuda_grass', 6.9, 6.4],
+    ['squash_zucchini', 4.9, 10.5],
+    ['cabbage', 1.8, 9.7],
+    ['pepper', 1.5, 14],
+    ['lettuce', 1.3, 13],
+    ['onion', 1.2, 16],
+    ['eggplant', 1.1, 6.9],
+    ['muskmelon', 1.0, 8.4],
+  ];
+
+  it('lists exactly these crops, each with the published threshold and slope', async () => {
+    const { CROPS } = await import('./crops');
+    expect(CROPS.map((c) => c.id).sort()).toEqual(FAO61.map(([id]) => id).sort());
+    for (const [id, a, b] of FAO61) {
+      const c = CROPS.find((x) => x.id === id)!;
+      expect(c.a).toBe(a);
+      expect(c.b).toBe(b);
+      expect(c.name.en.length).toBeGreaterThan(0);
+      expect(c.name.ar.length).toBeGreaterThan(0);
+    }
+  });
+});

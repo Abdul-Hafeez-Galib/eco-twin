@@ -161,6 +161,15 @@ const FIELD: Record<string, FieldStyle> = {
   alfalfa: { leaf: 'round', height: 0.45, fruit: { color: 0x8a5cc2, shape: 'flower', perPlant: 6 } },
   tomato: { leaf: 'wide', height: 0.7, fruit: { color: 0xd43f2f, shape: 'round', perPlant: 6 }, support: 'stake' },
   cucumber: { leaf: 'wide', height: 0.6, fruit: { color: 0x3f7a2f, shape: 'long', perPlant: 4 }, support: 'trellis' },
+  sorghum_grain: { leaf: 'blade', height: 0.9, fruit: { color: 0xa0522d, shape: 'ear', perPlant: 3 } },
+  bermuda_grass: { leaf: 'blade', height: 0.3, fruit: null },
+  squash_zucchini: { leaf: 'wide', height: 0.4, fruit: { color: 0x2f6b2f, shape: 'long', perPlant: 3 } },
+  cabbage: { leaf: 'round', height: 0.3, fruit: { color: 0x9ccc7a, shape: 'round', perPlant: 1 } },
+  pepper: { leaf: 'wide', height: 0.55, fruit: { color: 0xc0392b, shape: 'long', perPlant: 4 }, support: 'stake' },
+  lettuce: { leaf: 'wide', height: 0.25, fruit: null },
+  onion: { leaf: 'blade', height: 0.4, fruit: { color: 0xd9b8e8, shape: 'round', perPlant: 1 } },
+  eggplant: { leaf: 'wide', height: 0.6, fruit: { color: 0x4b2a5a, shape: 'long', perPlant: 3 }, support: 'stake' },
+  muskmelon: { leaf: 'wide', height: 0.3, fruit: { color: 0xd9b45a, shape: 'round', perPlant: 2 } },
 };
 
 function fieldCrop(cropId: string): Plant {
