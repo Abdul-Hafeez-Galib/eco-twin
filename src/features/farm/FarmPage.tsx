@@ -8,6 +8,7 @@ import { storage } from '../../lib/storage';
 import { linkTo } from '../../lib/route';
 import { shareText } from '../../lib/share';
 import { shareCard } from '../../lib/card';
+import { pickVoice, speakableText, splitSentences } from '../../lib/speech';
 import { Card, SectionTitle, Stat } from '../../components/ui';
 import { MODEL_URL } from '../about/AboutSheet';
 import { SoilScene } from './SoilScene';
@@ -56,6 +57,7 @@ function loadInputs(): Inputs {
 
 export default function FarmPage() {
   const { t, num, lang, dir } = useI18n();
+  const pct = (n: number) => `${num(n)}${lang === 'ar' ? '٪' : '%'}`;
   const [inputs, setInputs] = useState<Inputs>(loadInputs);
   // What the person is typing in the water box; applied when it is a valid number, tidied on leaving the box.
   const [ecwText, setEcwText] = useState<string | null>(null);
@@ -124,14 +126,14 @@ export default function FarmPage() {
           text:
             end0.rec.yield - end0.cur.yield < 1
               ? t('adviceNoShort')
-              : t('adviceNo', { pct: Math.round(result.extraWaterPct), cur: `${num(end0.cur.yield)}%`, rec: `${num(end0.rec.yield)}%` }),
+              : t('adviceNo', { pct: Math.round(result.extraWaterPct), cur: pct(end0.cur.yield), rec: pct(end0.rec.yield) }),
         }
       : { tone: 'brand' as const, Icon: Droplets, text: t('adviceMore', { pct: Math.round(result.extraWaterPct), lf: Math.round(result.recommendedLF * 100) }) };
 
   const end = { cur: result.current.at(-1)!, rec: result.recommended.at(-1)! };
   const onShare = () =>
     shareText(
-      t('shareFarmText', { crop: crop.name[lang], cur: `${num(end.cur.yield)}%`, rec: `${num(end.rec.yield)}%` }),
+      t('shareFarmText', { crop: crop.name[lang], cur: pct(end.cur.yield), rec: pct(end.rec.yield) }),
       linkTo('farm'),
     );
 
@@ -141,8 +143,8 @@ export default function FarmPage() {
         title: t('farmCardTitle', { crop: crop.name[lang] }),
         subtitle: `${t('waterEC')}: ${num(ecw, 1)} ${unit}`,
         stats: [
-          { label: `${t('current')} · ${t('yield')}`, value: `${num(end.cur.yield)}%`, tone: 'bad' },
-          { label: `${t('recommended')} · ${t('yield')}`, value: `${num(end.rec.yield)}%`, tone: 'good' },
+          { label: `${t('current')} · ${t('yield')}`, value: pct(end.cur.yield), tone: 'bad' },
+          { label: `${t('recommended')} · ${t('yield')}`, value: pct(end.rec.yield), tone: 'good' },
           { label: `${t('currentShort')} · ${t('salt')} (${unit})`, value: num(end.cur.ECe, 1) },
           { label: `${t('recommendedShort')} · ${t('salt')} (${unit})`, value: num(end.rec.ECe, 1) },
         ],
@@ -150,7 +152,7 @@ export default function FarmPage() {
         rtl: dir === 'rtl',
       },
       'eco-twin-farm.png',
-      t('shareFarmText', { crop: crop.name[lang], cur: `${num(end.cur.yield)}%`, rec: `${num(end.rec.yield)}%` }),
+      t('shareFarmText', { crop: crop.name[lang], cur: pct(end.cur.yield), rec: pct(end.rec.yield) }),
       linkTo('farm'),
     ).catch(() => undefined);
 
@@ -169,7 +171,6 @@ export default function FarmPage() {
   // feasible), so the two never disagree. Red only when even the recommended plan stays under 70%
   // (the same cut-off as the crop list).
   const cropName = crop.name[lang];
-  const pct = (n: number) => `${num(n)}%`;
   const summary = result.alreadyOk
     ? end.cur.yield >= 99.5
       ? { tone: 'good' as const, Icon: CheckCircle2, text: t('sumGood', { crop: cropName }) }
@@ -188,27 +189,49 @@ export default function FarmPage() {
   const moreLitres = result.alreadyOk ? null : extraLitres(litresNow, result.extraWaterPct);
 
   // Read the advice aloud with the phone's own voice (no download, works offline where the phone has a voice).
+  // Spoken one sentence at a time: some phones stop a long utterance after about 15 seconds.
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
-  useEffect(() => { if (canSpeak) window.speechSynthesis.cancel(); setSpeaking(false); }, [lang, canSpeak]);
-  const onSpeak = () => {
+  const [noVoice, setNoVoice] = useState(false);
+  const speakRun = useRef(0);
+  const stopSpeaking = () => {
+    speakRun.current += 1;
+    if (canSpeak) window.speechSynthesis.cancel();
+    setSpeaking(false);
+  };
+  useEffect(() => () => { speakRun.current += 1; if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
+  useEffect(() => { stopSpeaking(); setNoVoice(false); }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onSpeak = async () => {
     if (!canSpeak) return;
+    if (speaking) return stopSpeaking();
     const synth = window.speechSynthesis;
-    if (speaking) {
-      synth.cancel();
-      setSpeaking(false);
-      return;
-    }
-    const text = [advice.text, t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) }), ...extraAdvice].join(' ');
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'ar' ? 'ar-AE' : 'en-GB';
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
-    if (voice) u.voice = voice;
-    u.onend = u.onerror = () => setSpeaking(false);
-    synth.cancel();
-    synth.speak(u);
+    const run = ++speakRun.current;
     setSpeaking(true);
+    // Phones often load their voices a moment after the page opens.
+    let voices = synth.getVoices();
+    if (voices.length === 0) {
+      await new Promise<void>((done) => {
+        const end = () => { synth.removeEventListener('voiceschanged', end); done(); };
+        synth.addEventListener('voiceschanged', end);
+        setTimeout(end, 1500);
+      });
+      voices = synth.getVoices();
+    }
+    if (run !== speakRun.current) return;
+    const voice = pickVoice(voices, lang);
+    setNoVoice(!voice && voices.length > 0);
+    const text = speakableText([advice.text, t('cropLimit', { crop: crop.name[lang], n: num(crop.a, 1) }), ...extraAdvice].join(' '), lang);
+    const sentences = splitSentences(text);
+    synth.cancel();
+    sentences.forEach((sentence, i) => {
+      const u = new SpeechSynthesisUtterance(sentence);
+      u.lang = voice?.lang.replace('_', '-') ?? (lang === 'ar' ? 'ar-AE' : 'en-GB');
+      if (voice) u.voice = voice;
+      if (i === sentences.length - 1) u.onend = () => { if (run === speakRun.current) setSpeaking(false); };
+      u.onerror = () => { if (run === speakRun.current) setSpeaking(false); };
+      synth.speak(u);
+    });
+    if (sentences.length === 0) setSpeaking(false);
   };
 
   return (
@@ -340,8 +363,8 @@ export default function FarmPage() {
                   <input id="ec2" type="range" min={0.1} max={10} step={0.1} value={inputs.ec2} onChange={(e) => update({ ec2: Number(e.target.value) })} className="h-2 w-full" aria-valuetext={`${num(inputs.ec2, 1)} ${unit}`} />
                 </div>
                 <div>
-                  <label className="label" htmlFor="share">{t('blendShare')} · <b className="tabular-nums text-ink">{num(inputs.share)}%</b></label>
-                  <input id="share" type="range" min={0} max={100} step={5} value={inputs.share} onChange={(e) => update({ share: Number(e.target.value) })} className="h-2 w-full" aria-valuetext={`${num(inputs.share)}%`} />
+                  <label className="label" htmlFor="share">{t('blendShare')} · <b className="tabular-nums text-ink">{pct(inputs.share)}</b></label>
+                  <input id="share" type="range" min={0} max={100} step={5} value={inputs.share} onChange={(e) => update({ share: Number(e.target.value) })} className="h-2 w-full" aria-valuetext={pct(inputs.share)} />
                 </div>
                 <p className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-bold text-brand">{t('blendResult', { ec: num(ecw, 1) })}</p>
               </div>
@@ -432,7 +455,7 @@ export default function FarmPage() {
               recommended={rec}
               cropId={crop.id}
               rtl={dir === 'rtl'}
-              labels={{ current: `${t('currentShort')} · ${num(cur.yield)}%`, recommended: `${t('recommendedShort')} · ${num(rec.yield)}%` }}
+              labels={{ current: `${t('currentShort')} · ${pct(cur.yield)}`, recommended: `${t('recommendedShort')} · ${pct(rec.yield)}` }}
               ariaLabel={t('sceneLabel')}
             />
             <div className="flex items-center gap-3 border-t border-line px-4 py-3">
@@ -482,7 +505,7 @@ export default function FarmPage() {
                 <h3 className={`text-sm font-bold ${tone === 'bad' ? 'text-bad' : 'text-good'}`}>{t(key)}</h3>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Stat label={t('salt')} value={`${num(s.ECe, 1)}`} sub={<span className="text-xs text-muted">{unit}</span>} />
-                  <Stat label={t('yield')} value={`${num(s.yield)}%`} tone={tone} />
+                  <Stat label={t('yield')} value={pct(s.yield)} tone={tone} />
                 </div>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft">
                   <div className={`h-full rounded-full transition-[width] ${tone === 'bad' ? 'bg-bad' : 'bg-good'}`} style={{ width: `${s.yield}%` }} />
@@ -537,7 +560,7 @@ export default function FarmPage() {
             )}
             <div className="mt-5 flex flex-wrap gap-2">
               {canSpeak && (
-                <button type="button" onClick={onSpeak} aria-pressed={speaking} className="btn-soft">
+                <button type="button" onClick={() => void onSpeak()} aria-pressed={speaking} className="btn-soft">
                   {speaking ? <Square className="size-4" /> : <Volume2 className="size-4" />} {speaking ? t('stopReading') : t('readAloud')}
                 </button>
               )}
@@ -554,6 +577,7 @@ export default function FarmPage() {
                 <Info className="size-4" /> {t('howItWorks')}
               </a>
             </div>
+            {noVoice && <p role="status" className="mt-2 text-sm text-ink-soft">{t('noVoice')}</p>}
             <p className="mt-4 border-t border-line pt-3 text-xs leading-relaxed text-muted">{t('disclaimer')}</p>
           </Card>
 
@@ -577,10 +601,10 @@ export default function FarmPage() {
                         {selected && <span className="text-[11px] font-semibold text-brand">{t('growSelected')}</span>}
                       </span>
                       <span className="text-end text-xs text-muted">
-                        {t('growNow')} <b className={`text-sm tabular-nums ${tone(f.current)}`}>{num(f.current)}%</b>
+                        {t('growNow')} <b className={`text-sm tabular-nums ${tone(f.current)}`}>{pct(f.current)}</b>
                       </span>
                       <span className="w-24 text-end text-xs text-muted">
-                        {t('growRec')} <b className={`text-sm tabular-nums ${tone(f.recommended)}`}>{num(f.recommended)}%</b>
+                        {t('growRec')} <b className={`text-sm tabular-nums ${tone(f.recommended)}`}>{pct(f.recommended)}</b>
                       </span>
                     </button>
                   </li>
