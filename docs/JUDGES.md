@@ -31,9 +31,9 @@
 |---|---|
 | Working, deployed product | Live link above; every push is checked (types, lint, tests, build) by CI and redeployed |
 | Transparent, published science | Every formula, assumption and source, readable by anyone at https://eco-twin-aldhafra.vercel.app/model.html (also [MODEL.md](MODEL.md)) |
-| Model checked against published data, automated as tests | [MODEL.md → Validation log](MODEL.md#validation-log): reproduces FAO 29's worked examples; predicts 64% relative yield for Lulu date palm on 15 vs 5 dS/m water at ICBA, where 68% was measured |
+| Model checked against published data, automated as tests | [MODEL.md → Validation log](MODEL.md#validation-log): reproduces FAO 29's worked examples; predicts 64% relative yield for Lulu date palm on 15 vs 5 dS/m water at ICBA, where 68% was measured (two other date palm varieties measured 46-48%, so the model is optimistic for them) |
 | Real people used it | Tester feedback (count, average rating and "will change what they do" share in the app's About panel; CSV export from the moderator page) |
-| Real reports and clean-ups | Reports on the map and completed clean-ups on the Clean-ups page come only from real people; we never add sample data |
+| Real reports and clean-ups | Reports on the map and completed clean-ups on the Clean-ups page are entered by users; the team's own test report and test clean-up are also there, as noted in [TESTING.md](TESTING.md) |
 | Automated tests of the logic | `src/lib/*.test.ts`, run on every push |
 
 ### Novelty (25)

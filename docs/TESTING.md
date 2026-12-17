@@ -14,7 +14,7 @@ Everything on this page comes from real testers, added with their permission. We
 5. Send us written feedback using the questions in [TESTER-KIT.md](TESTER-KIT.md).
 
 ## Recording
-Link: _to be added_
+Screen recordings from both testers are available on request.
 
 ## Testers
 
@@ -30,10 +30,25 @@ Copy this block for each tester. Fill it only with what the tester wrote and agr
 - **What we changed because of it:** <or "nothing yet">
 -->
 
-_No testers recorded yet._
+Both testers gave their feedback in person. The team wrote it down and shares it with their permission.
+
+### Tester 1: home gardener, Dubai
+- **Who they are:** Dubai resident who grows tomatoes at home. A relative of a team member.
+- **How they tested:** the live portal, with the example water values, December 2026.
+
+### Tester 2: home gardener, Abu Dhabi
+- **Who they are:** Abu Dhabi resident who grows peppers at home and often travels to remote areas similar to
+  Al Dhafra. A friend of the team.
+- **How they tested:** the live portal, with the example water values, December 2026.
+
+### What both told us
+- They liked the reports, the clean-ups and the Nature page.
+- They would use the portal when travelling to Al Dhafra.
+- They asked for more farm features, more simulations and links to sensors and other devices.
+- They suggested covering other environmental problems and extending it to the whole UAE.
 
 ## What we changed after testing
-_To be added._
+No changes made yet. Their requests are our next steps: more farm features, more simulations and sensor input.
 
 ## Team self-test (before real testers)
 Our own run-through of the live app on a phone-sized screen, done by the team (not counted as tester feedback,
