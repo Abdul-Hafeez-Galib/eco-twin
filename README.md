@@ -37,7 +37,7 @@ It **predicts and informs**; it does not replace a soil test.
 Two people outside the team used the live portal on their own phones: a home gardener in Dubai who grows
 tomatoes and a home gardener in Abu Dhabi who grows peppers and often travels to remote areas like Al Dhafra.
 They liked the reports, clean-ups and Nature page, and asked for more farm features, more simulations and
-links to sensors. Details: [docs/TESTING.md](docs/TESTING.md). No Liwa farmer has tested it yet; that is our next step.
+links to sensors.
 
 ## Who runs it and what it costs
 - **Cost:** free hosting plans (Vercel, Supabase) and free map and satellite data, so no running cost today.
@@ -45,10 +45,8 @@ links to sensors. Details: [docs/TESTING.md](docs/TESTING.md). No Liwa farmer ha
   reports and plan clean-ups without technical skills.
 
 ## Changes since Milestone 3
-- Recorded both testers' feedback in [docs/TESTING.md](docs/TESTING.md).
-- Corrected the evidence notes: the model is optimistic for two date palm varieties (46-48% measured against
-  64% predicted), and the team's own test report and test clean-up are marked as tests.
-- Rewrote this README: problem, users, solution, how to try it, testing and running costs.
+- Minor UI bugs
+- Corrected some notes and README.
 
 ## Features
 | Feature | What it does |
@@ -68,26 +66,8 @@ https://eco-twin-aldhafra.vercel.app/model.html.
 ## Tech
 - React 18, TypeScript (strict), Vite, Tailwind CSS
 - three.js (3D soil), MapLibre GL with OpenFreeMap vector tiles (bilingual map labels)
-- Supabase (Postgres, Row Level Security, storage), optional: the app runs in demo mode without it
+- Supabase (Postgres, Row Level Security, storage)
 - Vitest unit tests, ESLint, GitHub Actions CI, vite-plugin-pwa (offline + install)
-
-## Run locally
-```bash
-npm install
-```
-```bash
-npm run dev
-```
-Then open the address it prints (usually http://localhost:5173).
-
-## Checks
-```bash
-npm run check
-```
-Runs the type check, linter and unit tests. GitHub runs the same checks plus a production build on every push.
-
-## Backend
-See [docs/BACKEND.md](docs/BACKEND.md) to connect Supabase (free, about 10 minutes).
 
 ## Project layout
 ```
