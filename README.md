@@ -1,11 +1,54 @@
 # Eco Twin · Al Dhafra
 
-A free, bilingual (Arabic / English) web app that helps Al Dhafra's farmers and community protect the land.
-It installs on a phone like an app and works with weak or no signal.
+A free web portal in Arabic and English that helps Al Dhafra's farmers and community protect the land.
+It works on any phone, can be added to the home screen, and keeps working with weak or no signal.
 
-**Live app:** https://eco-twin-aldhafra.vercel.app (open on a phone and choose "Add to Home Screen" to install)
+**Live portal:** https://eco-twin-aldhafra.vercel.app (no sign-up)
 
-Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
+Built for Tatweer Hackathon Edition 2, Track 1 (Environment), by team EcoWarriors.
+
+## The problem
+Farms in Liwa depend on groundwater that is often salty. Each watering leaves salt in the soil, and harvests
+fall before the damage is visible. The Environment Agency - Abu Dhabi has reported about 8,000 farms abandoned
+because of high salinity ([source](docs/CONTEXT.md)). A water test shows today's salt level, but not what that
+water will do to the soil over the coming years.
+
+## Who it is for
+- **Farm owners and workers in Liwa** deciding how to water with salty groundwater.
+- **Residents and visitors** who want to report pollution, join clean-ups and learn about Al Dhafra's nature.
+
+## The solution
+Eco Twin's core is a **farm salt forecast**. A farmer enters how salty their water is, the crop and how much
+extra water they give. The portal predicts salt around the roots and the expected harvest over five years, in
+a 3D soil view that compares today's watering with a better plan (more water to wash salt down, or mixing in
+fresher water). It follows FAO's guides on water quality for farming, and every formula and source is public.
+It **predicts and informs**; it does not replace a soil test.
+
+## How to try it (2 minutes)
+1. Open https://eco-twin-aldhafra.vercel.app on a phone or computer.
+2. **Farm:** tap **Enter your own water and crop**, pick **Tomato**, then tap **Older well · about 7 dS/m**.
+   Read **In short** at the top and press **Play** to watch five years of salt build-up.
+3. Tap **Newer deep well · about 14 dS/m** and see how the forecast and advice change.
+4. **Nature:** tap **Liwa farms**, then **2001** and **2026** to compare green cover from NASA satellite images.
+5. **Report** and **Clean-ups:** see the map, heatmap and planned clean-ups.
+6. Tap **العربية** at the top to switch the whole portal to Arabic.
+
+## Tested by real people
+Two people outside the team used the live portal on their own phones: a home gardener in Dubai who grows
+tomatoes and a home gardener in Abu Dhabi who grows peppers and often travels to remote areas like Al Dhafra.
+They liked the reports, clean-ups and Nature page, and asked for more farm features, more simulations and
+links to sensors. Details: [docs/TESTING.md](docs/TESTING.md). No Liwa farmer has tested it yet; that is our next step.
+
+## Who runs it and what it costs
+- **Cost:** free hosting plans (Vercel, Supabase) and free map and satellite data, so no running cost today.
+- **Who runs it:** a moderator page lets a partner, such as a farm association or the municipality, approve
+  reports and plan clean-ups without technical skills.
+
+## Changes since Milestone 3
+- Recorded both testers' feedback in [docs/TESTING.md](docs/TESTING.md).
+- Corrected the evidence notes: the model is optimistic for two date palm varieties (46-48% measured against
+  64% predicted), and the team's own test report and test clean-up are marked as tests.
+- Rewrote this README: problem, users, solution, how to try it, testing and running costs.
 
 ## Features
 | Feature | What it does |
