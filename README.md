@@ -5,8 +5,6 @@ It installs on a phone like an app and works with weak or no signal.
 
 **Live app:** https://eco-twin-aldhafra.vercel.app (open on a phone and choose "Add to Home Screen" to install)
 
-**Judges:** start with [docs/JUDGES.md](docs/JUDGES.md), a 2-minute tour and the evidence for each criterion.
-
 Built for Tatweer Hackathon Edition 2, Track 1 (Environment).
 
 ## Features
