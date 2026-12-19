@@ -1,73 +1,132 @@
 # Guide for judges
 
-**Live app:** https://eco-twin-aldhafra.vercel.app · works on any phone, Arabic and English, no sign-up.
+**Live portal:** https://eco-twin-aldhafra.vercel.app · any phone or computer, Arabic and English, no sign-up.
+**Repository:** https://github.com/Abdul-Hafeez-Galib/eco-twin
+
+Everything the judges need is on this page: how to try it, what is real, how it works, how to run it, what is
+new, and the evidence for each criterion.
 
 ## Try it in 2 minutes
-1. **Farm (main feature).** Set irrigation water salinity, pick a crop, press **Play**. The 3D soil shows
-   5 years of root-zone salt with current watering (left) and our recommendation (right), with expected yield.
-2. Turn on **Mix in a second water source** to see the smallest share of better water (for example
+1. **Farm (the core).** Tap **Enter your own water and crop**, pick **Tomato**, tap **Older well · about 7 dS/m**,
+   read **In short** and press **Play**. The 3D soil shows 5 years of root-zone salt with today's watering
+   (left) and our recommendation (right), with the expected harvest.
+2. Tap **Newer deep well · about 14 dS/m**: the forecast turns red and the advice changes.
+3. Turn on **Mix in a second water source** to see the smallest share of better water (for example
    desalinated) that keeps salt under the crop's limit.
-3. **Print or save PDF** turns the result into a one-page report a farmer can take to an agriculture advisor.
-4. **Report** a problem on the Al Dhafra map (pins or heatmap). Reports appear after a moderator approves them.
-5. **Clean-ups** shows hotspots, planned clean-ups people can join (and add to their phone calendar), and a weekly summary to share as an image.
-6. **Nature**: green cover from space (real NASA satellite images, 2001 to 2026, same season each year), who to call (tap-to-call), mangroves and turtles, protected areas in Al Dhafra, heat safety (MoHRE, ADPHC), each fact with its source.
-   Choose **Oil or chemical spill** on the Report form to see the same numbers offered right away.
-7. **Feedback** (top bar): the anonymous tester survey behind our proof numbers.
+4. **What can I grow with this water?** ranks 14 crops for that water. **Print** makes a one-page report.
+5. **Nature → Green cover from space:** tap **Liwa farms**, then **2001** and **2026** (real NASA images).
+6. **Report** (map, pins, heatmap) and **Clean-ups** (hotspots, planned clean-ups, add to calendar).
+7. Tap **العربية** at the top: the whole portal, including map labels, switches to Arabic, right to left.
 
-## How Eco Twin answers the Track 1 ideas
-| Track idea | In Eco Twin |
+## What is real, simulated or sample
+| Part | Status |
 |---|---|
-| Help farms use water better or stop their soil turning salty | **Core.** Farm simulator: 5-year salt build-up, extra water needed, blending with better water, which of 14 FAO-listed crops suit this water, a one-line answer with plain-word help, extra water in litres, advice read aloud, printable advice |
-| Spot pollution early (oil sheens, beach waste) and alert the right people | Reports with photo and map (oil, marine, dumping); tap-to-call 800 555 and Coast Guard 996 shown for urgent reports; after sending, a "Let the right people know" card with the right numbers, the exact place to read out, and a share button |
-| Track and protect marine life or desert animals | Wildlife and **mangrove damage** reports; printable QR posters for a site that open the report form there; mangrove planting sites on the map (from EAD, Abu Dhabi Media Office and UNESCO); mangrove, turtle and desert guidance; how to report stranded turtles and nests |
-| Help visitors and residents keep beaches and campsites clean | Hotspots, clean-up missions people join, weekly summary to share, coast, desert and camping tips |
-| Make backup water available when supply is at risk | Partly: blending advice shows how far a better water source (for example desalinated) stretches; "Your well over time" tracks a farm's own water tests and warns if the well is getting saltier |
-| Turn environmental data into action | Every screen ends in an action: change watering, mix water, report, join a clean-up, call the right number |
+| The portal itself | **Live** and deployed; every push is tested and built by CI, then redeployed |
+| Farm salt forecast | **Simulation.** A published FAO model, not measurements from a farm. It predicts and informs |
+| Crop salt limits (14 crops) | **Published data**, exactly as printed in FAO Irrigation and Drainage Paper 61, Annex 1 |
+| "Older well 7" and "Newer deep well 14" | **Example values** from one Liwa farm in a 2016 IWMI and ICBA report, labelled as examples |
+| Yearly speed of salt change | **Our assumption**, stated in [MODEL.md](MODEL.md) |
+| Green cover from space | **Real NASA satellite images** (MODIS vegetation index, 2001-2026), loaded live from NASA GIBS |
+| Map and Al Dhafra boundary | **Real** OpenStreetMap data (OpenFreeMap tiles) |
+| Reports and clean-ups | **Live database.** What is there now is one test report and one test clean-up made by the team to check the full flow, labelled as such in [TESTING.md](TESTING.md). We add no sample data |
+| Tester feedback | **Real people**, two testers, recorded in [TESTING.md](TESTING.md) |
+| Nature facts and phone numbers | **Real**, each with its official source in [CONTEXT.md](CONTEXT.md) |
+| Sensors | **None.** Testers asked for sensor input; it is a next step, not built |
+
+## How it works
+```mermaid
+flowchart LR
+  U[Phone or computer<br/>Arabic or English] --> APP[Eco Twin web portal<br/>React, installable, offline]
+  APP --> MODEL[Salt model<br/>src/lib/model.ts<br/>runs on the phone]
+  CROPS[FAO crop limits<br/>src/lib/crops.ts] --> MODEL
+  MODEL --> VIEW[3D soil view and advice<br/>three.js]
+  APP --> MAP[Map: MapLibre + OpenFreeMap]
+  NASA[NASA GIBS satellite tiles] --> MAP
+  APP -- report, join, feedback --> DB[(Supabase database<br/>reports, missions, mission_joins,<br/>feedback, moderators)]
+  APP -. offline .-> Q[Queue on the phone<br/>sends when back online]
+  Q --> DB
+  DB -- approved reports, clean-ups --> APP
+  MOD[Moderator page #/admin] -- approve, plan clean-ups --> DB
+```
+- **The forecast runs entirely on the phone.** No data leaves the device for it, so it works offline.
+- **Reports** go to the database as *pending*. A moderator approves them before they show on the public map.
+  If there is no signal, reports wait in a queue on the phone and send later.
+- **Security:** database rules (Row Level Security) let the public only add pending reports, join clean-ups
+  and send feedback. Reports outside Al Dhafra's real boundary are refused by the app and by the database.
+- **No personal data:** no accounts for the public, no names or phone numbers, photo location data removed on
+  the phone.
+
+## Technical notes
+| Folder | What is in it |
+|---|---|
+| `src/lib/` | Pure logic with tests: salt model (`model.ts`), crops, unit conversion, hotspots, calendar files, read-aloud, offline queue (`data.ts`) |
+| `src/features/` | Pages: farm, reports, clean-ups, nature (guide), feedback, admin, about |
+| `src/i18n/strings.ts` | Every word of the interface, in English and Arabic |
+| `supabase/migrations/` | Database tables and security rules, in order |
+| `docs/` | Model, sources, testing, backend setup |
+
+Stack: React 18, TypeScript (strict), Vite, Tailwind CSS, three.js, MapLibre GL, Supabase, Vitest, GitHub Actions.
+
+**Run it yourself** (needs Node.js 22, the version CI uses):
+```bash
+npm install
+```
+```bash
+npm run dev
+```
+Then open the address it prints. Without database keys it runs in on-device demo mode: the farm forecast and
+maps work, and reports stay on that device. To connect a database, see [BACKEND.md](BACKEND.md).
+
+**Run the checks** (type check, lint and 59 unit tests, the same as CI):
+```bash
+npm run check
+```
+
+## Novelty: what is new and where to see it
+- **A farmer-facing five-year what-if.** Today's watering against a better plan, in 3D, in Arabic, on a phone,
+  from just a water test. See it on the Farm page; code in `src/lib/model.ts` and `src/features/farm/`.
+- **Blending advice.** The smallest share of better water that keeps a crop under its salt limit
+  (`minBlendShare` in `src/lib/model.ts`).
+- **"What can I grow with this water?"** ranks all 14 FAO crops for the farmer's own water (`rankCrops`).
+- **Model checked in code:** `src/lib/model.test.ts` reproduces FAO 29's worked examples and a published date
+  palm trial.
+- **Farm advice and community clean-ups for one region in one free, offline-ready portal.**
+- What already exists and how we differ, including where we overlap: [WHAT-EXISTS.md](WHAT-EXISTS.md).
+  We do not claim to be first or only.
 
 ## Evidence by criterion
 
-### Proof (30)
-| Evidence | Where |
-|---|---|
-| Working, deployed product | Live link above; every push is checked (types, lint, tests, build) by CI and redeployed |
-| Transparent, published science | Every formula, assumption and source, readable by anyone at https://eco-twin-aldhafra.vercel.app/model.html (also [MODEL.md](MODEL.md)) |
-| Model checked against published data, automated as tests | [MODEL.md → Validation log](MODEL.md#validation-log): reproduces FAO 29's worked examples; predicts 64% relative yield for Lulu date palm on 15 vs 5 dS/m water at ICBA, where 68% was measured (two other date palm varieties measured 46-48%, so the model is optimistic for them) |
-| Real people used it | Tester feedback (count, average rating and "will change what they do" share in the app's About panel; CSV export from the moderator page) |
-| Real reports and clean-ups | Reports on the map and completed clean-ups on the Clean-ups page are entered by users; the team's own test report and test clean-up are also there, as noted in [TESTING.md](TESTING.md) |
-| Automated tests of the logic | `src/lib/*.test.ts`, run on every push |
+### Working MVP (30)
+- Live portal, no sign-up, Arabic and English, works offline once opened.
+- Every claim in our submission can be tried at the link above with the steps at the top of this page.
+- CI runs type checks, lint, 59 tests and a production build on every push.
 
-### Novelty (25)
-- A farmer-facing **5-year what-if**: current vs recommended watering, in 3D, in Arabic, in under a minute.
-- **Water blending advice**: the smallest share of better water that keeps a crop under its salt limit.
-- Farm advice and community clean-ups for the same region in one free app.
-- What already exists, and how we differ: [WHAT-EXISTS.md](WHAT-EXISTS.md).
+### Problem and fit (20)
+- Liwa's farms water with salty groundwater; the Environment Agency - Abu Dhabi reported about 8,000 farms
+  abandoned because of high salinity. All figures and sources: [CONTEXT.md](CONTEXT.md).
+- Users: farm owners and workers in Liwa first, then residents and visitors who report and clean up.
+- Track 1 (Environment): helps farms use water better and keep soil from turning salty, and turns
+  environmental reports into clean-ups.
 
-### Impact on Al Dhafra (25)
-- **The problem, with sources:** [CONTEXT.md](CONTEXT.md) (for example, EAD reports more than 80% of irrigated
-  land in the emirate is affected by salinity, and about 8,000 farms were abandoned because of it).
-- **Who benefits:** farm owners and workers deciding how to irrigate with salty groundwater; residents and
-  visitors who report and clean up litter and damage.
-- **What changes:** a farmer sees how much extra water, or how much better water, keeps yield up before
-  salt builds up, and can take a printed report to an advisor.
-- **How we measure it:** share of testers who say they will change what they do; number of reports approved;
-  clean-ups completed and reports cleared. All are counted in the app, not estimated.
-- We say the app **predicts and informs**. It does not measure soil, and it does not solve salinity alone.
+### Evidence from real users (20)
+- Two people outside the team used the live portal on their own phones: a home gardener in Dubai (tomatoes)
+  and a home gardener in Abu Dhabi (peppers) who often travels to remote areas like Al Dhafra.
+- What they told us and what we plan because of it: [TESTING.md](TESTING.md). No Liwa farmer has tested it
+  yet; that is our next step.
 
-### Sustainability (20)
-- **Running cost: zero.** Static hosting (Vercel free plan), Supabase free plan, OpenFreeMap tiles (no key).
-- **Runs without us:** a moderator page (`#/admin`) lets a partner (a farm association, municipality or school)
-  review reports and plan clean-ups without technical skills. Setup: [BACKEND.md](BACKEND.md).
-- **Safe by design:** no accounts or personal data for the public; photo metadata removed on the phone;
-  database rules block everything except submitting pending reports, joining clean-ups and sending feedback.
-- **Focused on Al Dhafra:** reports are accepted only inside the region's real boundary (OpenStreetMap), checked
-  both in the app and by the database.
-- **Easy to maintain:** typed, tested, documented code; crop values live in one file (`src/lib/crops.ts`).
-- **Works where signal is weak:** installable, offline, reports queue and send later.
+### Feasibility and impact (15)
+- **Cost:** free hosting plans (Vercel, Supabase), free map and satellite data. No running cost today.
+- **Who runs it:** the moderator page (`#/admin`) lets a partner, such as a farm association or the
+  municipality, approve reports and plan clean-ups without technical skills.
+- **Who benefits:** farmers see how much extra or better water keeps harvests up before salt builds up, and
+  can print the advice for an agriculture advisor.
 
 ### Partnership (bonus)
-Letters, emails or photos from local partners go in [`docs/partners/`](partners/).
+None yet. Proof of any future partnership will go in [`docs/partners/`](partners/).
 
 ## Honest limits
-- The salt model is simplified: it ignores rainfall, soil texture, drainage limits and irrigation method,
-  and the yearly rate of change is an assumption (see MODEL.md).
+- The salt model is simplified: it ignores rainfall, soil texture, drainage limits and irrigation method, and
+  the yearly rate of change is an assumption. It is optimistic for two date palm varieties (46-48% measured
+  against 64% predicted). Details: [MODEL.md](MODEL.md).
+- It has not yet been compared with real soil readings from Liwa farms.
 - Arabic text should be reviewed by a native speaker before wider release.
