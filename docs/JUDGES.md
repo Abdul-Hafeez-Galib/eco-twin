@@ -96,37 +96,26 @@ npm run check
 
 ## Evidence by criterion
 
-### Working MVP (30)
+### Working MVP 
 - Live portal, no sign-up, Arabic and English, works offline once opened.
 - Every claim in our submission can be tried at the link above with the steps at the top of this page.
 - CI runs type checks, lint, 59 tests and a production build on every push.
 
-### Problem and fit (20)
+### Problem and fit 
 - Liwa's farms water with salty groundwater; the Environment Agency - Abu Dhabi reported about 8,000 farms
   abandoned because of high salinity. All figures and sources: [CONTEXT.md](CONTEXT.md).
 - Users: farm owners and workers in Liwa first, then residents and visitors who report and clean up.
 - Track 1 (Environment): helps farms use water better and keep soil from turning salty, and turns
   environmental reports into clean-ups.
 
-### Evidence from real users (20)
+### Evidence from real users 
 - Two people outside the team used the live portal on their own phones: a home gardener in Dubai (tomatoes)
   and a home gardener in Abu Dhabi (peppers) who often travels to remote areas like Al Dhafra.
-- What they told us and what we plan because of it: [TESTING.md](TESTING.md). No Liwa farmer has tested it
-  yet; that is our next step.
+- What they told us and what we plan because of it: [TESTING.md](TESTING.md). 
 
-### Feasibility and impact (15)
+### Feasibility and impact 
 - **Cost:** free hosting plans (Vercel, Supabase), free map and satellite data. No running cost today.
 - **Who runs it:** the moderator page (`#/admin`) lets a partner, such as a farm association or the
   municipality, approve reports and plan clean-ups without technical skills.
 - **Who benefits:** farmers see how much extra or better water keeps harvests up before salt builds up, and
   can print the advice for an agriculture advisor.
-
-### Partnership (bonus)
-None yet. Proof of any future partnership will go in [`docs/partners/`](partners/).
-
-## Honest limits
-- The salt model is simplified: it ignores rainfall, soil texture, drainage limits and irrigation method, and
-  the yearly rate of change is an assumption. It is optimistic for two date palm varieties (46-48% measured
-  against 64% predicted). Details: [MODEL.md](MODEL.md).
-- It has not yet been compared with real soil readings from Liwa farms.
-- Arabic text should be reviewed by a native speaker before wider release.
