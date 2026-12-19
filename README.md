@@ -5,6 +5,8 @@ It works on any phone, can be added to the home screen, and keeps working with w
 
 **Live portal:** https://eco-twin-aldhafra.vercel.app (no sign-up)
 
+**Judges:** everything in one place, including what is real or simulated, how it works and how to run it: [docs/JUDGES.md](docs/JUDGES.md)
+
 Built for Tatweer Hackathon Edition 2, Track 1 (Environment), by team EcoWarriors.
 
 ## The problem
