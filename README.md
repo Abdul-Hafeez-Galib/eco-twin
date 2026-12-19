@@ -24,7 +24,7 @@ a 3D soil view that compares today's watering with a better plan (more water to 
 fresher water). It follows FAO's guides on water quality for farming, and every formula and source is public.
 It **predicts and informs**; it does not replace a soil test.
 
-## How to try it (2 minutes)
+## How to try it
 1. Open https://eco-twin-aldhafra.vercel.app on a phone or computer.
 2. **Farm:** tap **Enter your own water and crop**, pick **Tomato**, then tap **Older well · about 7 dS/m**.
    Read **In short** at the top and press **Play** to watch five years of salt build-up.
